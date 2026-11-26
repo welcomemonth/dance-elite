@@ -1560,7 +1560,7 @@ curl "https://api.example.com/h5/audio-review/a8K2mP9x?keyword=%E5%BC%A0%E5%B0%8
 | 接口名称 | 抽签 H5 |
 | 功能说明 | 每场赛事一个免登录链接：选手输入 **姓名 + 证件号** 抽取出场顺序（同一人报多个舞种时由服务端提示选择），或只凭 **证件号** 查询全部记录；数据存数据库 `lottery_sessions` / `lottery_groups` / `lottery_players`。支持抽签开始/截止时间：开始前禁止抽签，截止后剩余选手自动分配，并可通过短信提醒/通知 |
 | 请求方法 + URL | `GET /h5/lottery/{token}`、`GET /h5/lottery/{token}/auth/start`、`GET /h5/lottery/{token}/auth/callback`、`POST /h5/lottery/{token}/lookup`、`POST /h5/lottery/{token}/query`、`POST /h5/lottery/{token}/draw` |
-| 鉴权 | 免登录（URL token，8–64 位字母数字，后台导入时默认生成 16 位）+ **公众号网页授权**（`snsapi_base` 静默授权）。授权成功后签发 HttpOnly cookie `de_lottery_auth`（7 天，绑定当次 token）；查询/抽签缺少有效 cookie 返回 40101。仅 `APP_ENV=dev` 且缺少公众号凭据时回退 `open` 模式（跳过授权，见 7.2.8） |
+| 鉴权 | 免登录（URL token，8–64 位字母数字，后台导入时默认生成 16 位）+ **公众号网页授权**（`snsapi_userinfo`，用户首次点一次「允许」，可读取昵称/头像）。授权成功后签发 HttpOnly cookie `de_lottery_auth`（7 天，绑定当次 token）；查询/抽签缺少有效 cookie 返回 40101。仅 `APP_ENV=dev` 且缺少公众号凭据时回退 `open` 模式（跳过授权，见 7.2.8） |
 | 访问限制 | 仅允许微信内置浏览器访问（UA 含 `MicroMessenger`）；页面与 `/h5/lottery/*` 接口对其他 UA 均返回 404，不暴露页面存在性 |
 | 页面地址 | `/lottery/{token}`（React H5，移动端优先） |
 
@@ -1678,7 +1678,7 @@ curl "https://api.example.com/h5/audio-review/a8K2mP9x?keyword=%E5%BC%A0%E5%B0%8
 
 **失败响应**：40001（缺参数）、40101（未完成微信授权 / 授权已过期）、40401（token 无效 / 信息不匹配）、40901（未到开始时间 / 该组别已无槽位）、42901（限流）。
 
-**身份记录**：手动抽签成功时，服务端把当前公众号的 `openid` / `unionid` 写入该选手记录（`lottery_players.drawn_openid` / `drawn_unionid`）；系统自动分配为空。后续重复抽签返回原结果，不会改写操作人。
+**身份记录**：手动抽签成功时，服务端把当前公众号的 `openid` / `unionid` / 昵称 / 头像写入该选手记录（`lottery_players.drawn_openid` / `drawn_unionid` / `drawn_nickname` / `drawn_avatar_url`）；系统自动分配为空。昵称/头像取不到时留空，`openid` 仍为唯一标识。后续重复抽签返回原结果，不会改写操作人。
 
 **分组规则**
 
@@ -1704,7 +1704,7 @@ curl "https://api.example.com/h5/audio-review/a8K2mP9x?keyword=%E5%BC%A0%E5%B0%8
 
 - `lottery_sessions`：一次赛事抽签（event_id、event_name、token、source=excel/event、时间窗口、短信模板、创建人）。
 - `lottery_groups`：`赛事 × 舞种 × 年龄组 × 字母组` 的人数，槽位 = 字母 + 1..size。
-- `lottery_players`：选手记录、分组槽位、抽签时间、自动分配标记与短信发送状态；手动抽签另记 `drawn_openid` / `drawn_unionid`（公众号网页授权身份，迁移 0021），自动分配为 NULL。
+- `lottery_players`：选手记录、分组槽位、抽签时间、自动分配标记与短信发送状态；手动抽签另记 `drawn_openid` / `drawn_unionid`（迁移 0021）与 `drawn_nickname` / `drawn_avatar_url`（迁移 0022，公众号网页授权身份），自动分配为 NULL。
 - 证件号不落明文：`id_card_hash`（HMAC）用于 H5 比对；`id_card_enc`（AES-256-GCM，密钥由 `ID_CARD_HMAC_KEY` 派生）只对 Excel 来源写入，供后台导出解密；赛事报名来源只有哈希，`id_card_enc` 为空（导出显示「（报名库无明文）」）。
 - 唯一约束：同一 session 同一选手同一舞种一条记录；已分配槽位 `(session, genre, age_group, group_letter, slot_no)` 唯一。
 - 旧版 `data/lottery/*.json` 不再读取，也不做迁移（保留文件仅作历史参考）。
@@ -1713,7 +1713,7 @@ curl "https://api.example.com/h5/audio-review/a8K2mP9x?keyword=%E5%BC%A0%E5%B0%8
 
 - 抽签与查询均用 POST body，避免证件号进入访问日志、浏览器历史和 Referer。
 - 响应不含身份证号；业务日志只记录舞种、组别与槽位；导出解密失败只记 `lottery.id_decrypt_failed` 并回退掩码。
-- 抽签微信 `openid` / `unionid` 只用于身份追溯：日志不记录原值；后台抽签详情展示完整值，导出包含完整 `openid`（导出仅 admin / super_admin），列表页不展示。
+- 抽签微信 `openid` / `unionid` / 昵称 / 头像只用于身份追溯：日志不记录原值；后台抽签详情展示昵称、头像、完整 `openid`，导出包含完整 `openid` 与昵称（导出仅 admin / super_admin），列表页不展示。
 - 限流（按 IP）：元信息、授权跳转、授权回调各 120 次/分；lookup/query/draw 各 60 次/分。
 
 ### 7.2.7 短信提醒与结果通知（阿里云）
@@ -1773,15 +1773,17 @@ curl "https://api.example.com/h5/audio-review/a8K2mP9x?keyword=%E5%BC%A0%E5%B0%8
 **授权流程**
 
 1. 页面加载 `GET /h5/lottery/{token}`，`authorized=false` 时自动跳转 `auth/start`（同一标签页只自动跳一次，失败后展示「重新授权」）。
-2. `GET /h5/lottery/{token}/auth/start`：校验 token 存在 → 生成一次性 `state`（hex，含过期与 HMAC）并写入 HttpOnly cookie → 302 到 `https://open.weixin.qq.com/connect/oauth2/authorize?...&scope=snsapi_base&state=...#wechat_redirect`。
-3. `GET /h5/lottery/{token}/auth/callback?code=&state=`：校验 `state` 签名、有效期与双提交 cookie → 调用 `sns/oauth2/access_token` 换取 `openid`/`unionid` → 签发 `de_lottery_auth` cookie（HttpOnly、Secure、SameSite=Lax，7 天，绑定 token 摘要）→ 302 回 `/lottery/{token}`。
+2. `GET /h5/lottery/{token}/auth/start`：校验 token 存在 → 生成一次性 `state`（hex，含过期与 HMAC）并写入 HttpOnly cookie → 302 到 `https://open.weixin.qq.com/connect/oauth2/authorize?...&scope=snsapi_userinfo&state=...#wechat_redirect`。
+3. `GET /h5/lottery/{token}/auth/callback?code=&state=`：校验 `state` 签名、有效期与双提交 cookie → 调用 `sns/oauth2/access_token` 换取 `openid`/`unionid` 与用户 `access_token` → 调用 `sns/userinfo` 读取昵称/头像（失败不阻断授权，仅记警告日志）→ 签发 `de_lottery_auth` cookie（HttpOnly、Secure、SameSite=Lax，7 天，绑定 token 摘要，内含 openid/unionid/昵称/头像）→ 302 回 `/lottery/{token}`。
 4. 之后 `lookup` / `query` / `draw` 都校验 cookie；未授权返回 **40101**，前端展示重新授权入口。
 
 **说明**
 
-- `snsapi_base` 为静默授权：不弹授权页，不获取昵称/头像，仅拿 `openid`（开放平台绑定时同时返回 `unionid`）。
+- `snsapi_userinfo` 授权：首次会弹一次「允许」确认页（不再是全静默），之后 7 天 cookie 内不再弹；可读取昵称/头像，用于后台直观识别是哪个微信操作了抽签。`openid` 仍是唯一标识，昵称/头像仅辅助识别。
+- `unionid` 需公众号与小程序绑定同一微信开放平台号才会返回；未绑定时 `unionid` 为空，但不影响展示昵称/头像。
 - 开放平台绑定前创建的老用户 `users.unionid` 可能为空，后台会显示「未匹配」；该用户重新登录小程序后 `unionid` 自动回填，抽签记录随之可关联。
 - `state` 只含 `a-zA-Z0-9`，回调校验签名、过期时间与 `de_lottery_state` cookie，防止伪造与 CSRF。
+- 授权 cookie 带载荷版本号；升级授权范围（如从 `snsapi_base` 改为 `snsapi_userinfo`）后旧 cookie 自动失效，用户重新授权一次即可补齐昵称/头像。
 - cookie 绑定抽签 token 摘要：换一场赛事会静默重新授权，不影响使用。
 - iOS 微信偶发丢 cookie：前端在同一标签页只自动重试一次，之后展示「重新授权」，避免无限跳转。
 - 记录身份属于个人信息：页面底部与授权失败页均提示；日志与后台列表按掩码展示，完整 `openid` 仅在后台抽签详情中可见。
@@ -1820,8 +1822,8 @@ curl "https://api.example.com/h5/audio-review/a8K2mP9x?keyword=%E5%BC%A0%E5%B0%8
 在 7.3.1 字段基础上增加 `groups`（分组进度）与 `draws`（已抽签明细）：
 
 - `groups[]`：`genre` / `genre_label` / `age_group` / `letter` / `size` / `drawn`。
-- `draws[]`：`player_name` / `genre` / `genre_label` / `age_group` / `slot{letter,no}` / `drawn_at` / `auto_drawn` / `openid` / `unionid` / `same_wechat_count` / `user{id,nickname,phone}`。
-  - `openid` / `unionid`：手动抽签的公众号网页授权身份；系统自动分配为空。
+- `draws[]`：`player_name` / `genre` / `genre_label` / `age_group` / `slot{letter,no}` / `drawn_at` / `auto_drawn` / `openid` / `unionid` / `nickname` / `avatar_url` / `same_wechat_count` / `user{id,nickname,phone}`。
+  - `openid` / `unionid` / `nickname` / `avatar_url`：手动抽签的公众号网页授权身份；系统自动分配为空。`openid` 为唯一标识，昵称/头像是 `snsapi_userinfo` 授权读取的可读资料，取不到时为空。
   - `same_wechat_count`：同一 `openid` 在本场操作的选手人数（按证件号哈希去重，同一选手多个舞种只计 1 人），用于发现一个微信替多人抽签；自动分配为空。
   - `user`：按 `unionid` 匹配 `users.unionid` 得到的小程序账号（`phone` 已掩码）；未匹配为空，表示不是报名账号本人操作。
   - 完整 `openid` 仅供后台追溯，不返回给抽签 H5。
@@ -1871,7 +1873,7 @@ source=excel 且未传 event_id 时：`title` 必填；每次生成都会创建�
 
 `GET /api/v1/admin/lottery/sessions/{token}/export`
 
-返回 xlsx 文件流（`Content-Disposition: attachment`），工作表「抽签结果」，列：序号、姓名、身份证号、年龄组、舞种、分组、组内序号、出场顺序、抽签时间、抽签方式（本人抽取 / 系统自动分配）、抽签微信标识（公众号 `openid`，自动分配为空）；身份证号列强制为文本，避免 Excel 转科学计数法。未抽签记录出场顺序显示「未抽签」。Excel 来源的证件号解密后输出完整值；赛事报名来源因报名库只有哈希，该列显示「（报名库无明文）」。
+返回 xlsx 文件流（`Content-Disposition: attachment`），工作表「抽签结果」，列：序号、姓名、身份证号、年龄组、舞种、分组、组内序号、出场顺序、抽签时间、抽签方式（本人抽取 / 系统自动分配）、抽签微信标识（公众号 `openid`，自动分配为空）、抽签微信昵称（`snsapi_userinfo` 授权读取，自动分配或未取到为空）；身份证号列强制为文本，避免 Excel 转科学计数法。未抽签记录出场顺序显示「未抽签」。Excel 来源的证件号解密后输出完整值；赛事报名来源因报名库只有哈希，该列显示「（报名库无明文）」。
 
 角色：仅 `admin` / `super_admin`。
 
