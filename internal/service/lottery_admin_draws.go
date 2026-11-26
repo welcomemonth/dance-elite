@@ -36,6 +36,12 @@ func (s *AdminLotteryService) buildDraws(ctx context.Context, players []model.Lo
 			draw.UnionID = *player.DrawnUnionID
 			unionIDs = append(unionIDs, *player.DrawnUnionID)
 		}
+		if player.DrawnNickname != nil {
+			draw.Nickname = *player.DrawnNickname
+		}
+		if player.DrawnAvatarURL != nil {
+			draw.AvatarURL = *player.DrawnAvatarURL
+		}
 		draws = append(draws, draw)
 	}
 	if len(unionIDs) > 0 {

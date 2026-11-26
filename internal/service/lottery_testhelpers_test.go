@@ -25,9 +25,12 @@ type testLotteryPlayer struct {
 	Slot        *model.LotterySlot
 	AutoDrawn   bool
 	DrawnAt     string
-	// DrawnOpenID / DrawnUnionID 用于直接构造「已抽签且记录微信身份」的夹具。
-	DrawnOpenID  string
-	DrawnUnionID string
+	// DrawnOpenID / DrawnUnionID / DrawnNickname / DrawnAvatarURL 用于直接构造
+	// 「已抽签且记录微信身份」的夹具。
+	DrawnOpenID    string
+	DrawnUnionID   string
+	DrawnNickname  string
+	DrawnAvatarURL string
 }
 
 type testLotterySeed struct {
@@ -113,7 +116,8 @@ func mustSeedLottery(t *testing.T, stores *store.Store, seed testLotterySeed) (i
 				if seed.Players[i].DrawnOpenID != "" || seed.Players[i].DrawnUnionID != "" {
 					_, err := stores.Lottery.UpdatePlayerSlotWithIdentity(ctx, tx, player.ID,
 						seed.Players[i].Slot.Letter, seed.Players[i].Slot.No, drawAt,
-						seed.Players[i].DrawnOpenID, seed.Players[i].DrawnUnionID)
+						seed.Players[i].DrawnOpenID, seed.Players[i].DrawnUnionID,
+						seed.Players[i].DrawnNickname, seed.Players[i].DrawnAvatarURL)
 					return err
 				}
 				_, err := stores.Lottery.UpdatePlayerSlot(ctx, tx, player.ID,

@@ -83,13 +83,15 @@ type LotteryPlayer struct {
 	SlotNo         *int
 	DrawnAt        *string
 	AutoDrawn      bool
-	// DrawnOpenID / DrawnUnionID 是手动抽签时的公众号身份（网页授权获取）；
-	// 系统自动分配为 nil。
-	DrawnOpenID  *string
-	DrawnUnionID *string
-	SMS          LotterySMSState
-	CreatedAt    string
-	UpdatedAt    string
+	// DrawnOpenID / DrawnUnionID / DrawnNickname / DrawnAvatarURL 是手动抽签时的
+	// 公众号身份（网页授权获取）；系统自动分配为 nil。
+	DrawnOpenID    *string
+	DrawnUnionID   *string
+	DrawnNickname  *string
+	DrawnAvatarURL *string
+	SMS            LotterySMSState
+	CreatedAt      string
+	UpdatedAt      string
 }
 
 // Slot 返回已分配槽位；尚未抽签返回 nil。
@@ -226,9 +228,12 @@ type AdminLotteryDraw struct {
 	Slot       *LotterySlot `json:"slot"`
 	DrawnAt    string       `json:"drawn_at,omitempty"`
 	AutoDrawn  bool         `json:"auto_drawn"`
-	// OpenID / UnionID 是手动抽签时的公众号身份；系统自动分配为空。
-	OpenID  string `json:"openid,omitempty"`
-	UnionID string `json:"unionid,omitempty"`
+	// OpenID / UnionID / Nickname / AvatarURL 是手动抽签时的公众号身份；
+	// 系统自动分配为空。
+	OpenID    string `json:"openid,omitempty"`
+	UnionID   string `json:"unionid,omitempty"`
+	Nickname  string `json:"nickname,omitempty"`
+	AvatarURL string `json:"avatar_url,omitempty"`
 	// SameWechatCount 是同一抽签微信在本场抽签中的操作人数（按选手去重，含本人），
 	// 用于发现一个微信替多人抽签的情况；自动分配为 0。
 	SameWechatCount int `json:"same_wechat_count,omitempty"`

@@ -21,7 +21,7 @@ const (
 )
 
 // 抽签 H5 访问模式：
-//   - wechat：强制公众号网页授权（scope=snsapi_base），记录抽签微信身份；
+//   - wechat：强制公众号网页授权（scope=snsapi_userinfo），记录抽签微信身份与昵称/头像；
 //   - open：仅 APP_ENV=dev 可用，跳过授权便于本地调试。
 const (
 	LotteryAuthModeWechat = "wechat"

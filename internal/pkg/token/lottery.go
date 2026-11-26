@@ -22,6 +22,11 @@ const (
 	subjectLottery      = "lottery"
 	subjectLotteryState = "lottery_state"
 
+	// lotteryClaimsVersion 是抽签授权 cookie 的载荷版本。
+	// 升级授权范围（v2：snsapi_userinfo 昵称/头像）时递增，旧 cookie 自动失效，
+	// 用户重新授权一次即可补齐昵称/头像。
+	lotteryClaimsVersion = 2
+
 	// lotteryStateNonceBytes 是 state 中随机 nonce 的字节数（hex 后 32 字符）。
 	lotteryStateNonceBytes = 16
 	// lotteryStateSigBytes 是 HMAC 截断后的字节数（hex 后 32 字符）。
@@ -36,10 +41,13 @@ const (
 var ErrInvalidLotteryState = errors.New("token: invalid lottery state")
 
 // LotteryClaims 是抽签 H5 授权 cookie 的 payload。
-// OpenID/UnionID 来自公众号网页授权；TokenHash 绑定到具体抽签链接。
+// OpenID/UnionID/Nickname/AvatarURL 来自公众号网页授权；TokenHash 绑定到具体抽签链接。
 type LotteryClaims struct {
+	Version   int    `json:"ver"`
 	OpenID    string `json:"openid"`
 	UnionID   string `json:"unionid,omitempty"`
+	Nickname  string `json:"nickname,omitempty"`
+	AvatarURL string `json:"avatar,omitempty"`
 	TokenHash string `json:"token_hash"`
 	jwt.RegisteredClaims
 }
@@ -51,7 +59,7 @@ func LotteryTokenHash(token string) string {
 }
 
 // IssueLottery 为抽签 H5 签发授权 cookie（HS256）；ttl<=0 时使用签名器默认有效期。
-func (s *Signer) IssueLottery(openID, unionID, tokenHash string, ttl time.Duration) (string, error) {
+func (s *Signer) IssueLottery(openID, unionID, nickname, avatarURL, tokenHash string, ttl time.Duration) (string, error) {
 	if openID == "" || tokenHash == "" {
 		return "", errors.New("token: empty lottery identity")
 	}
@@ -60,8 +68,11 @@ func (s *Signer) IssueLottery(openID, unionID, tokenHash string, ttl time.Durati
 	}
 	now := time.Now()
 	claims := LotteryClaims{
+		Version:   lotteryClaimsVersion,
 		OpenID:    openID,
 		UnionID:   unionID,
+		Nickname:  nickname,
+		AvatarURL: avatarURL,
 		TokenHash: tokenHash,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer:    issuer,
@@ -91,7 +102,7 @@ func (s *Signer) ParseLottery(raw string) (*LotteryClaims, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrInvalidToken, err)
 	}
-	if claims.OpenID == "" || claims.TokenHash == "" {
+	if claims.OpenID == "" || claims.TokenHash == "" || claims.Version != lotteryClaimsVersion {
 		return nil, ErrInvalidToken
 	}
 	return claims, nil

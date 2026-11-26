@@ -37,11 +37,21 @@ type Session struct {
 	UnionID string
 }
 
-// OAuthUser 是公众号网页授权（snsapi_base）换取的微信身份。
+// OAuthUser 是公众号网页授权（snsapi_userinfo）换取的微信身份。
+// AccessToken 是本次授权的用户凭据，仅供紧接着调用 OAuthUserInfo 使用，不缓存。
 type OAuthUser struct {
-	OpenID  string
-	UnionID string
-	Scope   string
+	OpenID      string
+	UnionID     string
+	Scope       string
+	AccessToken string
+}
+
+// OAuthUserInfo 是 snsapi_userinfo 授权后可读取的用户资料。
+type OAuthUserInfo struct {
+	OpenID    string
+	Nickname  string
+	AvatarURL string
+	UnionID   string
 }
 
 // AppID 返回客户端使用的微信 appid（拼授权跳转地址用）。
@@ -132,11 +142,12 @@ func (c *Client) Code2Session(ctx context.Context, code string) (Session, error)
 	return Session{OpenID: resp.OpenID, UnionID: resp.UnionID}, nil
 }
 
-// OAuthAccessToken 用公众号网页授权的 code 换取 openid/unionid。
+// OAuthAccessToken 用公众号网页授权的 code 换取 openid/unionid/access_token。
 //
 // 与小程序 code2session 不同：这里走 sns/oauth2/access_token，使用公众号
-// appid/secret，返回的 access_token 是该用户的网页授权凭据（本系统不使用，
-// 也不缓存）。code 5 分钟内一次性有效，无效/已使用时返回 ErrInvalidCode。
+// appid/secret。返回的 access_token 是该用户的网页授权凭据（2 小时有效），
+// 仅用于随后拉取用户资料，不缓存。code 5 分钟内一次性有效，无效/已使用时
+// 返回 ErrInvalidCode。
 func (c *Client) OAuthAccessToken(ctx context.Context, code string) (OAuthUser, error) {
 	code = strings.TrimSpace(code)
 	if code == "" {
@@ -172,7 +183,53 @@ func (c *Client) OAuthAccessToken(ctx context.Context, code string) (OAuthUser, 
 	if resp.OpenID == "" {
 		return OAuthUser{}, errors.New("wechat oauth access token: empty openid")
 	}
-	return OAuthUser{OpenID: resp.OpenID, UnionID: resp.UnionID, Scope: resp.Scope}, nil
+	return OAuthUser{
+		OpenID:      resp.OpenID,
+		UnionID:     resp.UnionID,
+		Scope:       resp.Scope,
+		AccessToken: resp.AccessToken,
+	}, nil
+}
+
+// OAuthUserInfo 用网页授权的 access_token 拉取昵称与头像。
+//
+// 仅在 scope=snsapi_userinfo 时有效；access_token 来自同一次 OAuthAccessToken，
+// 2 小时内有效。昵称/头像用于后台识别操作抽签的微信，不作为唯一标识。
+func (c *Client) OAuthUserInfo(ctx context.Context, accessToken, openid string) (OAuthUserInfo, error) {
+	accessToken = strings.TrimSpace(accessToken)
+	openid = strings.TrimSpace(openid)
+	if accessToken == "" || openid == "" {
+		return OAuthUserInfo{}, errors.New("wechat oauth userinfo: empty access_token or openid")
+	}
+
+	q := url.Values{}
+	q.Set("access_token", accessToken)
+	q.Set("openid", openid)
+	q.Set("lang", "zh_CN")
+
+	var resp struct {
+		OpenID     string `json:"openid"`
+		Nickname   string `json:"nickname"`
+		HeadImgURL string `json:"headimgurl"`
+		UnionID    string `json:"unionid"`
+		ErrCode    int    `json:"errcode"`
+		ErrMsg     string `json:"errmsg"`
+	}
+	if err := c.getJSON(ctx, "/sns/userinfo?"+q.Encode(), &resp); err != nil {
+		return OAuthUserInfo{}, fmt.Errorf("wechat oauth userinfo: %w", err)
+	}
+	if resp.ErrCode != 0 {
+		return OAuthUserInfo{}, fmt.Errorf("wechat oauth userinfo: errcode=%d %s", resp.ErrCode, resp.ErrMsg)
+	}
+	if resp.OpenID == "" {
+		resp.OpenID = openid
+	}
+	return OAuthUserInfo{
+		OpenID:    resp.OpenID,
+		Nickname:  resp.Nickname,
+		AvatarURL: resp.HeadImgURL,
+		UnionID:   resp.UnionID,
+	}, nil
 }
 
 // PhoneNumber 调用 getuserphonenumber 用手机号授权 code 换取手机号。

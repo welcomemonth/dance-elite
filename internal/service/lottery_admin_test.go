@@ -173,7 +173,8 @@ func TestAdminLotteryImportListAndExport(t *testing.T) {
 	}
 	if err := env.stores.WithTx(context.Background(), func(tx *sql.Tx) error {
 		_, err := env.stores.Lottery.UpdatePlayerSlotWithIdentity(context.Background(), tx, targetID,
-			"A", 1, "2027-02-05T12:00:00+08:00", "mp-openid-1", "unionid-1")
+			"A", 1, "2027-02-05T12:00:00+08:00", "mp-openid-1", "unionid-1",
+			"测试家长", "https://avatar.example/1.png")
 		return err
 	}); err != nil {
 		t.Fatalf("draw: %v", err)
@@ -201,7 +202,7 @@ func TestAdminLotteryImportListAndExport(t *testing.T) {
 	if rows[0][0] != "序号" || rows[0][2] != "身份证号" {
 		t.Fatalf("header = %v", rows[0])
 	}
-	if len(rows[0]) != 11 || rows[0][10] != "抽签微信标识" {
+	if len(rows[0]) != 12 || rows[0][10] != "抽签微信标识" || rows[0][11] != "抽签微信昵称" {
 		t.Fatalf("wechat header = %v", rows[0])
 	}
 	if rows[1][2] != "310101201501011234" {
@@ -217,14 +218,14 @@ func TestAdminLotteryImportListAndExport(t *testing.T) {
 	if !sawPending {
 		t.Fatalf("export rows should contain undrawn players: %v", rows)
 	}
-	var wechatCell, drawMode string
+	var wechatCell, drawMode, nicknameCell string
 	for _, row := range rows[1:] {
-		if len(row) >= 11 && row[2] == "310101201501011234" && row[4] == "古典舞" {
-			drawMode, wechatCell = row[9], row[10]
+		if len(row) >= 12 && row[2] == "310101201501011234" && row[4] == "古典舞" {
+			drawMode, wechatCell, nicknameCell = row[9], row[10], row[11]
 		}
 	}
-	if drawMode != "本人抽取" || wechatCell != "mp-openid-1" {
-		t.Fatalf("drawn row mode=%q wechat=%q", drawMode, wechatCell)
+	if drawMode != "本人抽取" || wechatCell != "mp-openid-1" || nicknameCell != "测试家长" {
+		t.Fatalf("drawn row mode=%q wechat=%q nickname=%q", drawMode, wechatCell, nicknameCell)
 	}
 }
 

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/meetmonth/dance-elite/internal/pkg/httpx"
+	"github.com/meetmonth/dance-elite/internal/pkg/logger"
 	"github.com/meetmonth/dance-elite/internal/pkg/token"
 	"github.com/meetmonth/dance-elite/internal/pkg/wechat"
 	"github.com/meetmonth/dance-elite/internal/store"
@@ -21,7 +22,7 @@ const (
 )
 
 // LotteryAuthService 承载抽签 H5 的公众号网页授权：
-// 生成跳转地址、校验 state、用 code 换 openid/unionid 并签发 cookie。
+// 生成跳转地址、校验 state、用 code 换 openid/unionid 与微信昵称/头像并签发 cookie。
 type LotteryAuthService struct {
 	stores  *store.Store
 	oauth   *wechat.Client
@@ -33,9 +34,11 @@ type LotteryAuthService struct {
 // LotteryAuthResult 是授权回调成功后的结果。
 type LotteryAuthResult struct {
 	// Cookie 是种给浏览器的抽签授权凭据（JWT）。
-	Cookie  string
-	OpenID  string
-	UnionID string
+	Cookie    string
+	OpenID    string
+	UnionID   string
+	Nickname  string
+	AvatarURL string
 }
 
 // NewLotteryAuthService 构造抽签授权服务；mode 为 wechat/open。
@@ -77,7 +80,7 @@ func (s *LotteryAuthService) Start(ctx context.Context, rawToken string) (redire
 	q.Set("appid", s.oauth.AppID())
 	q.Set("redirect_uri", s.baseURL+"/h5/lottery/"+url.PathEscape(lotteryToken)+"/auth/callback")
 	q.Set("response_type", "code")
-	q.Set("scope", "snsapi_base")
+	q.Set("scope", "snsapi_userinfo")
 	q.Set("state", state)
 	redirectURL = "https://open.weixin.qq.com/connect/oauth2/authorize?" + q.Encode() + "#wechat_redirect"
 	return redirectURL, state, nil
@@ -112,11 +115,34 @@ func (s *LotteryAuthService) Callback(ctx context.Context, rawToken, code, state
 		}
 		return nil, httpx.ErrInternal(err, "微信授权失败，请稍后重试")
 	}
-	cookie, err := s.signer.IssueLottery(user.OpenID, user.UnionID, tokenHash, lotteryAuthCookieTTL)
+
+	// snsapi_userinfo 授权可继续读取昵称/头像，用于后台识别操作抽签的微信。
+	// 拉取失败不阻断授权：openid 已足以定位微信，昵称/头像留空即可。
+	unionID := user.UnionID
+	var nickname, avatarURL string
+	info, infoErr := s.oauth.OAuthUserInfo(ctx, user.AccessToken, user.OpenID)
+	if infoErr != nil {
+		logger.WarnEvent(ctx, "lottery.auth_profile_failed", "抽签授权读取微信昵称失败，仅记录 openid",
+			"error", infoErr)
+	} else {
+		nickname = info.Nickname
+		avatarURL = info.AvatarURL
+		if unionID == "" {
+			unionID = info.UnionID
+		}
+	}
+
+	cookie, err := s.signer.IssueLottery(user.OpenID, unionID, nickname, avatarURL, tokenHash, lotteryAuthCookieTTL)
 	if err != nil {
 		return nil, httpx.ErrInternal(err, "签发授权凭据失败，请稍后重试")
 	}
-	return &LotteryAuthResult{Cookie: cookie, OpenID: user.OpenID, UnionID: user.UnionID}, nil
+	return &LotteryAuthResult{
+		Cookie:    cookie,
+		OpenID:    user.OpenID,
+		UnionID:   unionID,
+		Nickname:  nickname,
+		AvatarURL: avatarURL,
+	}, nil
 }
 
 // validToken 校验抽签 token 格式并确认会话存在，返回规范化后的 token。

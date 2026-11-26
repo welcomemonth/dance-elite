@@ -174,7 +174,7 @@ func TestOAuthAccessTokenSuccess(t *testing.T) {
 		}
 		writeJSON(t, w, map[string]any{
 			"access_token": "user-token", "expires_in": 7200, "refresh_token": "refresh",
-			"openid": "openid-1", "scope": "snsapi_base", "unionid": "unionid-1",
+			"openid": "openid-1", "scope": "snsapi_userinfo", "unionid": "unionid-1",
 		})
 	}))
 	defer server.Close()
@@ -184,8 +184,36 @@ func TestOAuthAccessTokenSuccess(t *testing.T) {
 	if err != nil {
 		t.Fatalf("OAuthAccessToken: %v", err)
 	}
-	if got.OpenID != "openid-1" || got.UnionID != "unionid-1" || got.Scope != "snsapi_base" {
+	if got.OpenID != "openid-1" || got.UnionID != "unionid-1" ||
+		got.Scope != "snsapi_userinfo" || got.AccessToken != "user-token" {
 		t.Fatalf("oauth user = %+v", got)
+	}
+}
+
+func TestOAuthUserInfoSuccess(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/sns/userinfo" {
+			t.Errorf("path = %s", r.URL.Path)
+		}
+		q := r.URL.Query()
+		if q.Get("access_token") != "user-token" || q.Get("openid") != "openid-1" || q.Get("lang") != "zh_CN" {
+			t.Errorf("unexpected query: %v", q)
+		}
+		writeJSON(t, w, map[string]any{
+			"openid": "openid-1", "nickname": "微信用户",
+			"headimgurl": "https://avatar.example/1.png", "unionid": "unionid-1",
+		})
+	}))
+	defer server.Close()
+
+	c := NewClient("mp-app", "mp-secret", WithBaseURL(server.URL))
+	got, err := c.OAuthUserInfo(context.Background(), "user-token", "openid-1")
+	if err != nil {
+		t.Fatalf("OAuthUserInfo: %v", err)
+	}
+	if got.OpenID != "openid-1" || got.Nickname != "微信用户" ||
+		got.AvatarURL != "https://avatar.example/1.png" || got.UnionID != "unionid-1" {
+		t.Fatalf("user info = %+v", got)
 	}
 }
 

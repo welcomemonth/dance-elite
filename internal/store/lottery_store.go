@@ -255,24 +255,27 @@ func (s *LotteryStore) GetPlayers(ctx context.Context, sessionID int64) ([]model
 // 返回 false 表示槽位已被并发请求占用。
 func (s *LotteryStore) UpdatePlayerSlot(ctx context.Context, tx *sql.Tx, playerID int64,
 	letter string, no int, drawnAt string, auto bool) (bool, error) {
-	return s.updatePlayerSlot(ctx, tx, playerID, letter, no, drawnAt, auto, "", "")
+	return s.updatePlayerSlot(ctx, tx, playerID, letter, no, drawnAt, auto, "", "", "", "")
 }
 
 // UpdatePlayerSlotWithIdentity 分配槽位并记录公众号抽签身份（手动抽签用）；
-// openid/unionid 为空时写 NULL。
+// openid/unionid/nickname/avatarURL 为空时写 NULL。
 func (s *LotteryStore) UpdatePlayerSlotWithIdentity(ctx context.Context, tx *sql.Tx, playerID int64,
-	letter string, no int, drawnAt string, openid, unionid string) (bool, error) {
-	return s.updatePlayerSlot(ctx, tx, playerID, letter, no, drawnAt, false, openid, unionid)
+	letter string, no int, drawnAt, openid, unionid, nickname, avatarURL string) (bool, error) {
+	return s.updatePlayerSlot(ctx, tx, playerID, letter, no, drawnAt, false,
+		openid, unionid, nickname, avatarURL)
 }
 
 func (s *LotteryStore) updatePlayerSlot(ctx context.Context, tx *sql.Tx, playerID int64,
-	letter string, no int, drawnAt string, auto bool, openid, unionid string) (bool, error) {
+	letter string, no int, drawnAt string, auto bool,
+	openid, unionid, nickname, avatarURL string) (bool, error) {
 	res, err := tx.ExecContext(ctx, `
 		UPDATE lottery_players
 		SET group_letter = ?, slot_no = ?, drawn_at = ?, auto_drawn = ?,
-			drawn_openid = NULLIF(?, ''), drawn_unionid = NULLIF(?, '')
+			drawn_openid = NULLIF(?, ''), drawn_unionid = NULLIF(?, ''),
+			drawn_nickname = NULLIF(?, ''), drawn_avatar_url = NULLIF(?, '')
 		WHERE id = ? AND slot_no IS NULL`,
-		letter, no, drawnAt, boolInt(auto), openid, unionid, playerID)
+		letter, no, drawnAt, boolInt(auto), openid, unionid, nickname, avatarURL, playerID)
 	if err != nil {
 		return false, fmt.Errorf("update lottery slot: %w", err)
 	}
@@ -361,7 +364,7 @@ func (s *LotteryStore) loadPlayers(ctx context.Context, q lotteryQueryer, sessio
 	rows, err := q.QueryContext(ctx, `
 		SELECT id, session_id, registration_id, name, id_card_hash, id_card_masked, id_card_enc,
 			genre, age_group, institution, program, phone, group_letter, slot_no, drawn_at,
-			auto_drawn, drawn_openid, drawn_unionid,
+			auto_drawn, drawn_openid, drawn_unionid, drawn_nickname, drawn_avatar_url,
 			remind_sent_at, remind_attempts, result_sent_at, result_attempts,
 			created_at, updated_at
 		FROM lottery_players WHERE session_id = ? ORDER BY id`, sessionID)
@@ -385,13 +388,15 @@ func (s *LotteryStore) loadPlayers(ctx context.Context, q lotteryQueryer, sessio
 			drawnAt      sql.NullString
 			drawnOpenID  sql.NullString
 			drawnUnionID sql.NullString
+			drawnNick    sql.NullString
+			drawnAvatar  sql.NullString
 			remindSent   sql.NullString
 			resultSent   sql.NullString
 		)
 		if err := rows.Scan(&player.ID, &player.SessionID, &registration, &player.Name,
 			&player.IDCardHash, &masked, &enc, &player.Genre, &player.AgeGroup,
 			&institution, &program, &phone, &letter, &slotNo, &drawnAt, &autoDrawn,
-			&drawnOpenID, &drawnUnionID,
+			&drawnOpenID, &drawnUnionID, &drawnNick, &drawnAvatar,
 			&remindSent, &player.SMS.RemindAttempts, &resultSent, &player.SMS.ResultAttempts,
 			&player.CreatedAt, &player.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("scan lottery player: %w", err)
@@ -408,6 +413,8 @@ func (s *LotteryStore) loadPlayers(ctx context.Context, q lotteryQueryer, sessio
 		player.AutoDrawn = autoDrawn == 1
 		player.DrawnOpenID = nullStringPtr(drawnOpenID)
 		player.DrawnUnionID = nullStringPtr(drawnUnionID)
+		player.DrawnNickname = nullStringPtr(drawnNick)
+		player.DrawnAvatarURL = nullStringPtr(drawnAvatar)
 		player.SMS.RemindSentAt = nullStringPtr(remindSent)
 		player.SMS.ResultSentAt = nullStringPtr(resultSent)
 		players = append(players, player)

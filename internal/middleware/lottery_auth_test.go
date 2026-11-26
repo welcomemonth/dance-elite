@@ -18,8 +18,11 @@ func newLotteryAuthTestEngine(t *testing.T, signer *token.Signer, require bool) 
 	engine := gin.New()
 	engine.Use(httpx.HandleErrors())
 	handler := func(c *gin.Context) {
-		openID, unionID, ok := GetLotteryIdentity(c)
-		c.JSON(http.StatusOK, gin.H{"openid": openID, "unionid": unionID, "ok": ok})
+		identity, ok := GetLotteryIdentity(c)
+		c.JSON(http.StatusOK, gin.H{
+			"openid": identity.OpenID, "unionid": identity.UnionID,
+			"nickname": identity.Nickname, "ok": ok,
+		})
 	}
 	mw := OptionalLotteryAuth(signer)
 	if require {
@@ -43,7 +46,7 @@ func TestRequireLotteryAuth(t *testing.T) {
 	signer := token.NewSigner("jwt-secret", time.Hour)
 	engine := newLotteryAuthTestEngine(t, signer, true)
 	tokenHash := token.LotteryTokenHash("LotteryToken1")
-	raw, err := signer.IssueLottery("openid-1", "unionid-1", tokenHash, time.Hour)
+	raw, err := signer.IssueLottery("openid-1", "unionid-1", "微信用户", "https://avatar.example/1.png", tokenHash, time.Hour)
 	if err != nil {
 		t.Fatalf("IssueLottery: %v", err)
 	}
@@ -52,7 +55,8 @@ func TestRequireLotteryAuth(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d, body=%s", w.Code, w.Body.String())
 	}
-	if !containsAll(w.Body.String(), `"openid":"openid-1"`, `"unionid":"unionid-1"`, `"ok":true`) {
+	if !containsAll(w.Body.String(), `"openid":"openid-1"`, `"unionid":"unionid-1"`,
+		`"nickname":"微信用户"`, `"ok":true`) {
 		t.Fatalf("body = %s", w.Body.String())
 	}
 
@@ -76,7 +80,7 @@ func TestOptionalLotteryAuth(t *testing.T) {
 		t.Fatalf("anonymous optional status = %d, body=%s", w.Code, w.Body.String())
 	}
 
-	raw, err := signer.IssueLottery("openid-1", "", token.LotteryTokenHash("LotteryToken1"), time.Hour)
+	raw, err := signer.IssueLottery("openid-1", "", "", "", token.LotteryTokenHash("LotteryToken1"), time.Hour)
 	if err != nil {
 		t.Fatalf("IssueLottery: %v", err)
 	}

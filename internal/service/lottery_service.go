@@ -111,8 +111,10 @@ func (s *LotteryService) Lookup(ctx context.Context, token string, req model.Lot
 // LotteryActor 是执行抽签的微信身份（公众号网页授权获取）。
 // 本地调试的 open 模式或系统自动分配为空。
 type LotteryActor struct {
-	OpenID  string
-	UnionID string
+	OpenID    string
+	UnionID   string
+	Nickname  string
+	AvatarURL string
 }
 
 // drawOutcome 是 Draw 在事务闭包内计算出的结果。
@@ -265,7 +267,8 @@ func (s *LotteryService) assignSlot(ctx context.Context, tx *sql.Tx, groups []mo
 		return httpx.ErrInternal(err, "抽签失败，请稍后重试")
 	}
 	drawnAt := utils.FormatISO(now)
-	ok, err := s.stores.Lottery.UpdatePlayerSlotWithIdentity(ctx, tx, player.ID, slot.Letter, slot.No, drawnAt, actor.OpenID, actor.UnionID)
+	ok, err := s.stores.Lottery.UpdatePlayerSlotWithIdentity(ctx, tx, player.ID, slot.Letter, slot.No, drawnAt,
+		actor.OpenID, actor.UnionID, actor.Nickname, actor.AvatarURL)
 	if err != nil {
 		return httpx.ErrInternal(err, "抽签失败，请稍后重试")
 	}

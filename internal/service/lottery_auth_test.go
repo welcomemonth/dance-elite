@@ -29,14 +29,24 @@ func newLotteryAuthTestService(t *testing.T) (*LotteryAuthService, *store.Store,
 		},
 	})
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/sns/oauth2/access_token" {
+		switch r.URL.Path {
+		case "/sns/oauth2/access_token":
+			if got := r.URL.Query().Get("code"); got != "good-code" {
+				_, _ = w.Write([]byte(`{"errcode":40029,"errmsg":"invalid code"}`))
+				return
+			}
+			_, _ = w.Write([]byte(`{"access_token":"oauth-token-1","openid":"mp-openid-1",` +
+				`"unionid":"unionid-1","scope":"snsapi_userinfo"}`))
+		case "/sns/userinfo":
+			q := r.URL.Query()
+			if q.Get("access_token") != "oauth-token-1" || q.Get("openid") != "mp-openid-1" {
+				t.Errorf("userinfo query = %v", q)
+			}
+			_, _ = w.Write([]byte(`{"openid":"mp-openid-1","nickname":"测试家长",` +
+				`"headimgurl":"https://avatar.example/1.png","unionid":"unionid-1"}`))
+		default:
 			t.Errorf("unexpected path %s", r.URL.Path)
 		}
-		if got := r.URL.Query().Get("code"); got != "good-code" {
-			_, _ = w.Write([]byte(`{"errcode":40029,"errmsg":"invalid code"}`))
-			return
-		}
-		_, _ = w.Write([]byte(`{"openid":"mp-openid-1","unionid":"unionid-1","scope":"snsapi_base"}`))
 	}))
 	t.Cleanup(server.Close)
 	signer := token.NewSigner("jwt-secret", time.Hour)
@@ -62,7 +72,7 @@ func TestLotteryAuthStartBuildsWeChatURL(t *testing.T) {
 		t.Fatalf("host = %q", parsed.Host)
 	}
 	q := parsed.Query()
-	if q.Get("appid") != "mp-app" || q.Get("scope") != "snsapi_base" || q.Get("response_type") != "code" {
+	if q.Get("appid") != "mp-app" || q.Get("scope") != "snsapi_userinfo" || q.Get("response_type") != "code" {
 		t.Fatalf("query = %v", q)
 	}
 	wantRedirect := "https://api.example.com/h5/lottery/" + testLotteryToken + "/auth/callback"
@@ -94,12 +104,18 @@ func TestLotteryAuthCallbackIssuesCookie(t *testing.T) {
 	if result.OpenID != "mp-openid-1" || result.UnionID != "unionid-1" {
 		t.Fatalf("identity = %+v", result)
 	}
+	if result.Nickname != "测试家长" || result.AvatarURL != "https://avatar.example/1.png" {
+		t.Fatalf("profile = %+v", result)
+	}
 	claims, err := signer.ParseLottery(result.Cookie)
 	if err != nil {
 		t.Fatalf("ParseLottery: %v", err)
 	}
 	if claims.OpenID != "mp-openid-1" || claims.UnionID != "unionid-1" {
 		t.Fatalf("claims = %+v", claims)
+	}
+	if claims.Nickname != "测试家长" || claims.AvatarURL != "https://avatar.example/1.png" {
+		t.Fatalf("profile claims = %+v", claims)
 	}
 	if claims.TokenHash != token.LotteryTokenHash(testLotteryToken) {
 		t.Fatalf("token hash not bound to lottery token")

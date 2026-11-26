@@ -17,9 +17,19 @@ const (
 	// lotteryStateCookieName 是授权跳转的 state cookie（双提交校验用）。
 	lotteryStateCookieName = "de_lottery_state"
 
-	lotteryOpenIDKey  = "lottery_openid"
-	lotteryUnionIDKey = "lottery_unionid"
+	lotteryOpenIDKey    = "lottery_openid"
+	lotteryUnionIDKey   = "lottery_unionid"
+	lotteryNicknameKey  = "lottery_nickname"
+	lotteryAvatarURLKey = "lottery_avatar_url"
 )
+
+// LotteryIdentity 是抽签 H5 从公众号网页授权获得的微信身份。
+type LotteryIdentity struct {
+	OpenID    string
+	UnionID   string
+	Nickname  string
+	AvatarURL string
+}
 
 // RequireLotteryAuth 校验抽签 H5 授权 cookie：必须存在、签名有效、未过期，
 // 且绑定到当前 URL 中的抽签 token。失败返回 40101，由前端跳转授权。
@@ -48,19 +58,26 @@ func OptionalLotteryAuth(signer *token.Signer) gin.HandlerFunc {
 
 // GetLotteryIdentity 取出 OptionalLotteryAuth/RequireLotteryAuth 写入的
 // 公众号身份；未授权返回 ok=false。
-func GetLotteryIdentity(c *gin.Context) (openID, unionID string, ok bool) {
+func GetLotteryIdentity(c *gin.Context) (LotteryIdentity, bool) {
 	value, exists := c.Get(lotteryOpenIDKey)
 	if !exists {
-		return "", "", false
+		return LotteryIdentity{}, false
 	}
-	openID, ok = value.(string)
+	openID, ok := value.(string)
 	if !ok || openID == "" {
-		return "", "", false
+		return LotteryIdentity{}, false
 	}
+	identity := LotteryIdentity{OpenID: openID}
 	if raw, exists := c.Get(lotteryUnionIDKey); exists {
-		unionID, _ = raw.(string)
+		identity.UnionID, _ = raw.(string)
 	}
-	return openID, unionID, true
+	if raw, exists := c.Get(lotteryNicknameKey); exists {
+		identity.Nickname, _ = raw.(string)
+	}
+	if raw, exists := c.Get(lotteryAvatarURLKey); exists {
+		identity.AvatarURL, _ = raw.(string)
+	}
+	return identity, true
 }
 
 // SetLotteryAuthCookie 写入抽签授权 cookie；maxAge 单位秒。
@@ -136,6 +153,12 @@ func setLotteryIdentity(c *gin.Context, claims *token.LotteryClaims) {
 	c.Set(lotteryOpenIDKey, claims.OpenID)
 	if claims.UnionID != "" {
 		c.Set(lotteryUnionIDKey, claims.UnionID)
+	}
+	if claims.Nickname != "" {
+		c.Set(lotteryNicknameKey, claims.Nickname)
+	}
+	if claims.AvatarURL != "" {
+		c.Set(lotteryAvatarURLKey, claims.AvatarURL)
 	}
 	attachLogFields(c, "lottery_authorized", true)
 }

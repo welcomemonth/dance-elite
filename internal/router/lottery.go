@@ -74,7 +74,7 @@ func (h *lotteryHandler) meta(c *gin.Context) {
 	}
 	resp.Authorized = !h.authEnabled
 	if h.authEnabled {
-		_, _, ok := middleware.GetLotteryIdentity(c)
+		_, ok := middleware.GetLotteryIdentity(c)
 		resp.Authorized = ok
 	}
 	// 授权状态随 cookie 变化，禁止中间层与浏览器缓存。
@@ -82,7 +82,7 @@ func (h *lotteryHandler) meta(c *gin.Context) {
 	httpx.OK(c, resp)
 }
 
-// authStart 302 跳转公众号网页授权（snsapi_base 静默授权）。
+// authStart 302 跳转公众号网页授权（snsapi_userinfo，可读取昵称/头像）。
 func (h *lotteryHandler) authStart(c *gin.Context) {
 	redirectURL, state, err := h.auth.Start(c.Request.Context(), c.Param("token"))
 	if err != nil {
@@ -151,12 +151,17 @@ func (h *lotteryHandler) draw(c *gin.Context) {
 	}
 	actor := service.LotteryActor{}
 	if h.authEnabled {
-		openID, unionID, ok := middleware.GetLotteryIdentity(c)
+		identity, ok := middleware.GetLotteryIdentity(c)
 		if !ok {
 			httpx.AbortError(c, httpx.ErrUnauthorized("请重新在微信中打开链接完成授权后继续"))
 			return
 		}
-		actor = service.LotteryActor{OpenID: openID, UnionID: unionID}
+		actor = service.LotteryActor{
+			OpenID:    identity.OpenID,
+			UnionID:   identity.UnionID,
+			Nickname:  identity.Nickname,
+			AvatarURL: identity.AvatarURL,
+		}
 	}
 	resp, err := h.svc.Draw(c.Request.Context(), c.Param("token"), req, actor)
 	if err != nil {

@@ -5,13 +5,15 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/golang-jwt/jwt/v5"
 )
 
 func TestIssueAndParseLottery(t *testing.T) {
 	s := NewSigner("test-secret", time.Hour)
 	tokenHash := LotteryTokenHash("LotteryToken1")
 
-	raw, err := s.IssueLottery("openid-1", "unionid-1", tokenHash, 0)
+	raw, err := s.IssueLottery("openid-1", "unionid-1", "微信用户", "https://avatar.example/1.png", tokenHash, 0)
 	if err != nil {
 		t.Fatalf("IssueLottery: %v", err)
 	}
@@ -22,12 +24,36 @@ func TestIssueAndParseLottery(t *testing.T) {
 	if claims.OpenID != "openid-1" || claims.UnionID != "unionid-1" || claims.TokenHash != tokenHash {
 		t.Fatalf("claims = %+v", claims)
 	}
+	if claims.Nickname != "微信用户" || claims.AvatarURL != "https://avatar.example/1.png" {
+		t.Fatalf("profile claims = %+v", claims)
+	}
+}
+
+func TestParseLotteryRejectsOldVersion(t *testing.T) {
+	s := NewSigner("test-secret", time.Hour)
+	claims := LotteryClaims{
+		Version:   lotteryClaimsVersion - 1,
+		OpenID:    "openid-1",
+		TokenHash: LotteryTokenHash("LotteryToken1"),
+		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer:    issuer,
+			Subject:   subjectLottery,
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+		},
+	}
+	raw, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(s.secret)
+	if err != nil {
+		t.Fatalf("sign old version: %v", err)
+	}
+	if _, err := s.ParseLottery(raw); err == nil {
+		t.Fatal("old-version lottery token should fail")
+	}
 }
 
 func TestParseLotteryRejectsTamperAndWrongSubject(t *testing.T) {
 	s := NewSigner("test-secret", time.Hour)
 	tokenHash := LotteryTokenHash("LotteryToken1")
-	raw, err := s.IssueLottery("openid-1", "", tokenHash, time.Hour)
+	raw, err := s.IssueLottery("openid-1", "", "", "", tokenHash, time.Hour)
 	if err != nil {
 		t.Fatalf("IssueLottery: %v", err)
 	}

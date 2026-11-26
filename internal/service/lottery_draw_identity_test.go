@@ -20,7 +20,10 @@ func TestLotteryDrawRecordsWechatIdentity(t *testing.T) {
 	})
 	lotterySvc := NewLotteryService(stores, testLotteryIDKey)
 
-	actor := LotteryActor{OpenID: "mp-openid-1", UnionID: "unionid-1"}
+	actor := LotteryActor{
+		OpenID: "mp-openid-1", UnionID: "unionid-1",
+		Nickname: "测试家长", AvatarURL: "https://avatar.example/1.png",
+	}
 	if _, err := lotterySvc.Draw(context.Background(), testLotteryToken,
 		lotteryDrawReq("张三", "310101201501011234", "classical"), actor); err != nil {
 		t.Fatalf("Draw: %v", err)
@@ -35,5 +38,11 @@ func TestLotteryDrawRecordsWechatIdentity(t *testing.T) {
 	}
 	if players[0].DrawnUnionID == nil || *players[0].DrawnUnionID != "unionid-1" {
 		t.Fatalf("drawn unionid = %+v", players[0].DrawnUnionID)
+	}
+	if players[0].DrawnNickname == nil || *players[0].DrawnNickname != "测试家长" {
+		t.Fatalf("drawn nickname = %+v", players[0].DrawnNickname)
+	}
+	if players[0].DrawnAvatarURL == nil || *players[0].DrawnAvatarURL != "https://avatar.example/1.png" {
+		t.Fatalf("drawn avatar = %+v", players[0].DrawnAvatarURL)
 	}
 }
