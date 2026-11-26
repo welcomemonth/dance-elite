@@ -122,7 +122,7 @@ async function postJSON<T>(path: string, payload: unknown): Promise<T> {
   return readData<T>(res);
 }
 
-/** 公众号网页授权跳转地址（静默 snsapi_base，无弹窗）。 */
+/** 公众号网页授权跳转地址（snsapi_userinfo，首次需点「允许」）。 */
 export function lotteryAuthStartUrl(token: string): string {
   return `/h5/lottery/${encodeURIComponent(token)}/auth/start`;
 }

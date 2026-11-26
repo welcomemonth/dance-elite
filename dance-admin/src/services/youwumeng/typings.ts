@@ -780,6 +780,10 @@ export interface LotteryDraw {
   openid?: string;
   /** 公众号 unionid（与小程序账号同源） */
   unionid?: string;
+  /** 公众号微信昵称（手动抽签且授权成功才有） */
+  nickname?: string;
+  /** 公众号微信头像 URL（手动抽签且授权成功才有） */
+  avatar_url?: string;
   /** 同一抽签微信在本场的操作人数（含本人）；自动分配为空 */
   same_wechat_count?: number;
   /** 按 unionid 匹配到的小程序账号 */

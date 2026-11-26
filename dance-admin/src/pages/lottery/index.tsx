@@ -175,7 +175,7 @@ const LotteryPage: React.FC = () => {
           setLoadState('done');
           return;
         }
-        // 未授权：先自动跳转一次静默授权；失败或已尝试过则展示「重新授权」。
+        // 未授权：先自动跳转一次网页授权；失败或已尝试过则展示「重新授权」。
         if (authFailed || hasAuthAttempted(token)) {
           setMeta(data);
           setAuthError(true);
@@ -407,8 +407,8 @@ const LotteryPage: React.FC = () => {
           <p className="lp-notfound-code">WECHAT AUTH · 微信授权</p>
           <h2 className="lp-notfound-title">需要微信授权后才能继续</h2>
           <p className="lp-notfound-detail">
-            为保证抽签结果可追溯，页面会记录你当前微信的匿名标识（不会获取昵称或头像）。
-            请点击下方按钮重新授权；授权过程为静默跳转，不会弹出额外页面。
+            为保证抽签结果可追溯，页面会在你授权后记录当前微信的昵称、头像与匿名标识。
+            请点击下方按钮重新授权；首次授权会弹出微信确认页，选择「允许」即可。
           </p>
           <button type="button" className="lp-submit" onClick={retryAuth}>
             重新授权
@@ -675,7 +675,7 @@ const LotteryPage: React.FC = () => {
 
       <footer className="lp-footer">
         <span className="lp-footer-dot" aria-hidden="true" />
-        本链接仅用于本次赛事抽签，请勿转发。页面会记录当前微信的匿名标识用于抽签核对。
+        本链接仅用于本次赛事抽签，请勿转发。页面会记录当前微信的昵称与匿名标识用于抽签核对。
       </footer>
     </div>
   );

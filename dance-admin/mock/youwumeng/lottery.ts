@@ -22,6 +22,8 @@ interface MockLotteryPlayer {
   auto_drawn?: boolean;
   drawn_openid?: string;
   drawn_unionid?: string;
+  drawn_nickname?: string;
+  drawn_avatar_url?: string;
 }
 
 interface MockLotterySession {
@@ -116,6 +118,8 @@ function drawsOf(session: MockLotterySession) {
       auto_drawn: Boolean(player.auto_drawn),
       openid: player.drawn_openid,
       unionid: player.drawn_unionid,
+      nickname: player.drawn_nickname,
+      avatar_url: player.drawn_avatar_url,
       same_wechat_count: player.drawn_openid
         ? (wechatCounts.get(player.drawn_openid) ?? 1)
         : 0,
@@ -288,6 +292,7 @@ export default {
       target.drawn_at = new Date().toISOString();
       target.drawn_openid = 'oMockOpenid';
       target.drawn_unionid = 'uMockUnionid';
+      target.drawn_nickname = 'Mock 家长';
       return ok(res, { status: 'drawn', entries: entriesOf(session, idCard, name) });
     }
 
@@ -306,6 +311,7 @@ export default {
     pending[0].drawn_at = new Date().toISOString();
     pending[0].drawn_openid = 'oMockOpenid';
     pending[0].drawn_unionid = 'uMockUnionid';
+    pending[0].drawn_nickname = 'Mock 家长';
     return ok(res, { status: 'drawn', entries: entriesOf(session, idCard, name) });
   },
 };

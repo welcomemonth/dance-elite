@@ -1,4 +1,4 @@
-import { Drawer, Table, Tag, Typography } from 'antd';
+import { Avatar, Drawer, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import React, { useEffect, useState } from 'react';
 import { formatDateTime } from '@/services/youwumeng/format';
@@ -44,17 +44,33 @@ const columns: ColumnsType<LotteryDraw> = [
       auto ? <Tag>系统自动</Tag> : <Tag color="blue">本人抽取</Tag>,
   },
   {
-    title: '抽签微信标识',
+    title: '抽签微信',
     dataIndex: 'openid',
-    width: 160,
-    render: (openid?: string) =>
-      openid ? (
-        <Typography.Text copyable={{ text: openid }} style={{ fontSize: 12 }}>
-          {maskOpenID(openid)}
-        </Typography.Text>
-      ) : (
-        '—'
-      ),
+    width: 220,
+    render: (openid: string | undefined, record: LotteryDraw) => {
+      if (!openid) return '—';
+      const initial = Array.from(record.nickname || '微')[0];
+      return (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {record.avatar_url ? (
+            <Avatar size={28} src={record.avatar_url} />
+          ) : (
+            <Avatar size={28}>{initial}</Avatar>
+          )}
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 12, lineHeight: 1.35 }}>
+              {record.nickname || '微信用户'}
+            </div>
+            <Typography.Text
+              copyable={{ text: openid }}
+              style={{ fontSize: 11, color: '#8c8c8c' }}
+            >
+              {maskOpenID(openid)}
+            </Typography.Text>
+          </div>
+        </div>
+      );
+    },
   },
   {
     title: '同微信抽签',
@@ -130,9 +146,10 @@ const DrawsModal: React.FC<DrawsModalProps> = ({ token, open, onClose }) => {
         type="secondary"
         style={{ marginTop: 16, fontSize: 12 }}
       >
-        抽签微信标识为公众号网页授权获取的 openid；「匹配小程序账号」按 unionid
-        关联报名时登录的微信账号，未匹配表示不是报名账号本人操作（例如其他家长代抽）。
-        点击标识右侧图标可复制完整值。
+        抽签微信昵称/头像来自公众号网页授权（snsapi_userinfo），用于直观识别操作
+        抽签的微信；短标识为 openid 的掩码，点击右侧图标可复制完整值。唯一标识仍是
+        openid。「匹配小程序账号」按 unionid 关联报名时登录的微信账号，未匹配表示
+        该微信未在小程序登录过（例如其他家长代抽）。
       </Typography.Paragraph>
     </Drawer>
   );
