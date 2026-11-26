@@ -110,6 +110,61 @@
   color: var(--lp-muted);
 }
 
+/* ---- 比赛时间与地点 ---- */
+
+.lp-venue {
+  margin: 0 0 22px;
+  border: 1px solid var(--lp-line);
+  background: var(--lp-paper-soft);
+}
+
+.lp-venue-block {
+  padding: 14px 16px;
+}
+
+.lp-venue-block + .lp-venue-block {
+  border-top: 1px solid var(--lp-hairline);
+}
+
+.lp-venue-label {
+  margin: 0 0 8px;
+  font-family: var(--lp-font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--lp-ink);
+}
+
+.lp-venue-dates {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-venue-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+  font-family: var(--lp-font-ui);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--lp-muted);
+}
+
+.lp-venue-line strong {
+  color: var(--lp-ink);
+  font-weight: 700;
+}
+
+.lp-venue-address {
+  color: var(--lp-ink);
+}
+
 /* ---- 抽签时间条 ---- */
 
 .lp-schedule {
@@ -127,13 +182,23 @@
   letter-spacing: 0.18em;
 }
 
+.lp-schedule-time {
+  margin: 8px 0 0;
+  font-family: var(--lp-font-display);
+  font-size: clamp(24px, 7vw, 30px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+
 .lp-schedule-countdown {
   margin: 6px 0 0;
-  font-family: var(--lp-font-display);
-  font-size: clamp(30px, 8vw, 38px);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: 0.02em;
+  font-family: var(--lp-font-ui);
+  font-size: clamp(15px, 4vw, 17px);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  color: var(--lp-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -153,6 +218,7 @@
   background: var(--lp-yellow);
 }
 
+.lp-schedule.is-ongoing .lp-schedule-countdown,
 .lp-schedule.is-ongoing .lp-schedule-text {
   color: rgba(18, 18, 23, 0.68);
 }
@@ -165,8 +231,12 @@
   animation: lp-alert 1.6s ease-in-out infinite;
 }
 
-.lp-schedule.is-urgent .lp-schedule-countdown {
+.lp-schedule.is-urgent .lp-schedule-time {
   color: var(--lp-yellow);
+}
+
+.lp-schedule.is-urgent .lp-schedule-countdown {
+  color: rgba(255, 255, 255, 0.78);
 }
 
 .lp-schedule.is-urgent .lp-schedule-text {

@@ -1,5 +1,4 @@
 import React from 'react';
-import type { LotteryGenre } from './service';
 
 /** 顶部标识：黄色方形标记 + 优舞盟 + 赛事抽签。 */
 export const BrandTopline: React.FC = () => (
@@ -14,15 +13,13 @@ export const BrandTopline: React.FC = () => (
   </div>
 );
 
-/** 正常页面标题：赛事名称 + 舞种列表。 */
+/** 正常页面标题：赛事名称（舞种与场次信息由 CompetitionInfo 展示）。 */
 export const PageHeader: React.FC<{
   eventName: string;
-  genres: LotteryGenre[];
-}> = ({ eventName, genres }) => (
+}> = ({ eventName }) => (
   <header className="lp-header">
     <p className="lp-eyebrow">December · On Stage</p>
     <h1 className="lp-title">{eventName}</h1>
-    <p className="lp-sub">{genres.map((item) => item.label).join(' / ')}</p>
   </header>
 );
 

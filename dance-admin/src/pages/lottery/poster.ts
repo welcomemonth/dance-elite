@@ -92,7 +92,6 @@ export function renderLotteryPoster(
 
   ctx.fillStyle = MUTED;
   ctx.font = `500 18px ${uiFont}`;
-  ctx.fillText('请按抽签场次提前候场，迟到可能顺延出场。', 40, footerTop + 46);
   ctx.fillText('本图片由优舞盟赛事系统生成，仅供本人留存。', 40, footerTop + 80);
 
   return canvas.toDataURL('image/png');
@@ -119,25 +118,19 @@ function drawEntry(
   ctx.font = `700 30px ${uiFont}`;
   ctx.fillText(entry.name, left, top + 84);
 
-  if (entry.program) {
-    ctx.fillStyle = MUTED;
-    ctx.font = `500 18px ${uiFont}`;
-    ctx.fillText(truncate(entry.program, 26), left, top + 114);
-  }
-
   // 大号槽位
   ctx.fillStyle = INK;
   ctx.font = `700 110px ${displayFont}`;
   const letter = entry.slot.letter;
-  ctx.fillText(letter, left, top + 220);
+  ctx.fillText(letter, left, top + 196);
   const letterWidth = ctx.measureText(letter).width;
   ctx.font = `700 150px ${displayFont}`;
-  ctx.fillText(String(entry.slot.no), left + letterWidth + 14, top + 236);
+  ctx.fillText(String(entry.slot.no), left + letterWidth + 14, top + 212);
 
   // 出场说明
   ctx.fillStyle = INK;
   ctx.font = `600 22px ${uiFont}`;
-  ctx.fillText(`${letter} 组 · 第 ${entry.slot.no} 位出场`, left, top + 274);
+  ctx.fillText(`${letter} 组 · 第 ${entry.slot.no} 位出场`, left, top + 252);
 
   // 抽签时间 / 自动分配
   ctx.textAlign = 'right';
@@ -153,17 +146,18 @@ function drawEntry(
     ctx.fillText('截止后系统自动分配', left + width, top + 74);
   }
 
-  // 印章
+  // 印章：占满右侧空白（在抽签时间/自动分配提示下方），尽可能放大。
+  // 300×140 的框旋转 -8° 后，纵向约覆盖 top+96 ~ top+276，不越过分隔线。
   ctx.save();
-  ctx.translate(left + width - 70, top + 190);
+  ctx.translate(left + width - 185, top + 186);
   ctx.rotate((-8 * Math.PI) / 180);
   ctx.strokeStyle = PURPLE;
-  ctx.lineWidth = 4;
-  ctx.strokeRect(-56, -30, 112, 60);
+  ctx.lineWidth = 6;
+  ctx.strokeRect(-150, -70, 300, 140);
   ctx.fillStyle = PURPLE;
-  ctx.font = `700 24px ${uiFont}`;
+  ctx.font = `700 64px ${uiFont}`;
   ctx.textAlign = 'center';
-  ctx.fillText('已抽签', 0, 8);
+  ctx.fillText('已抽签', 0, 22);
   ctx.restore();
   ctx.textAlign = 'left';
 
@@ -204,9 +198,4 @@ function fillWrapped(
     }
   }
   ctx.fillText(line, x, y + lineIndex * lineHeight);
-}
-
-function truncate(text: string, max: number): string {
-  const chars = Array.from(text);
-  return chars.length > max ? `${chars.slice(0, max).join('')}…` : text;
 }

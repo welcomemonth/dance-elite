@@ -1,5 +1,6 @@
 import { useParams } from '@umijs/max';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import CompetitionInfo from './competition-info';
 import Field from './field';
 import { BrandTopline, InvalidLinkHeader, PageHeader } from './header';
 import { renderLotteryPoster } from './poster';
@@ -402,7 +403,7 @@ const LotteryPage: React.FC = () => {
     return (
       <div className="lottery-page">
         <BrandTopline />
-        <PageHeader eventName={meta.event_name} genres={meta.genres} />
+        <PageHeader eventName={meta.event_name} />
         <section className="lp-notfound" role="alert">
           <p className="lp-notfound-code">WECHAT AUTH · 微信授权</p>
           <h2 className="lp-notfound-title">需要微信授权后才能继续</h2>
@@ -431,7 +432,8 @@ const LotteryPage: React.FC = () => {
   return (
     <div className="lottery-page">
       <BrandTopline />
-      <PageHeader eventName={meta.event_name} genres={meta.genres} />
+      <PageHeader eventName={meta.event_name} />
+      <CompetitionInfo />
       <ScheduleBanner
         meta={meta}
         status={clock.status}

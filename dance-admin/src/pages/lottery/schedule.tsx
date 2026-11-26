@@ -75,6 +75,9 @@ const ScheduleBanner: React.FC<{
     return (
       <section className="lp-schedule is-ended" aria-live="polite">
         <p className="lp-schedule-label">抽签已结束</p>
+        {meta.end_at && (
+          <p className="lp-schedule-time">{formatEventTime(meta.end_at)} 截止</p>
+        )}
         <p className="lp-schedule-text">
           未抽取的选手已由系统自动分配出场顺序，可继续查询结果。
         </p>
@@ -87,14 +90,12 @@ const ScheduleBanner: React.FC<{
     return (
       <section className="lp-schedule is-waiting" aria-live="polite">
         <p className="lp-schedule-label">抽签尚未开始</p>
+        {meta.start_at && (
+          <p className="lp-schedule-time">{formatEventTime(meta.start_at)} 开始</p>
+        )}
         {!Number.isNaN(start) && (
           <p className="lp-schedule-countdown">
-            {formatCountdown(start - serverNow)}
-          </p>
-        )}
-        {meta.start_at && (
-          <p className="lp-schedule-text">
-            {formatEventTime(meta.start_at)} 开始
+            距开始 {formatCountdown(start - serverNow)}
           </p>
         )}
       </section>
@@ -121,11 +122,13 @@ const ScheduleBanner: React.FC<{
       <p className="lp-schedule-label">
         {urgent ? '即将截止，请尽快抽签' : '抽签进行中'}
       </p>
-      <p className="lp-schedule-countdown">{formatCountdown(remaining)}</p>
-      <p className="lp-schedule-text">
-        {formatEventTime(endAt)} 截止
-        {urgent ? '，逾期将由系统自动分配' : ''}
+      <p className="lp-schedule-time">{formatEventTime(endAt)} 截止</p>
+      <p className="lp-schedule-countdown">
+        剩余 {formatCountdown(remaining)}
       </p>
+      {urgent && (
+        <p className="lp-schedule-text">逾期将由系统自动分配</p>
+      )}
     </section>
   );
 };
