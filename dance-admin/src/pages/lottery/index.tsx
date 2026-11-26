@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Field from './field';
 import { BrandTopline, InvalidLinkHeader, PageHeader } from './header';
 import { renderLotteryPoster } from './poster';
+import RefundPolicy from './refund-policy';
 import ResultCard from './result-card';
 import ScheduleBanner, { useLotteryClock } from './schedule';
 import {
@@ -611,6 +612,8 @@ const LotteryPage: React.FC = () => {
           </p>
         </form>
       )}
+
+      <RefundPolicy />
 
       {choice && (
         <div className="lp-modal-mask" role="dialog" aria-modal="true">

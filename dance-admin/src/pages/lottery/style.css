@@ -80,7 +80,7 @@
 /* ---- 标题 ---- */
 
 .lp-header {
-  padding: 40px 0 32px;
+  padding: clamp(28px, 7vw, 40px) 0 clamp(24px, 6vw, 32px);
 }
 
 .lp-eyebrow {
@@ -438,13 +438,13 @@
 }
 
 .lp-slot-letter {
-  font-size: 76px;
+  font-size: clamp(52px, 15vw, 76px);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 
 .lp-slot-no {
-  font-size: 112px;
+  font-size: clamp(76px, 22vw, 112px);
   font-weight: 700;
   letter-spacing: -0.05em;
 }
@@ -617,6 +617,94 @@
 .lp-back:focus-visible {
   outline: 2px solid var(--lp-purple);
   outline-offset: 3px;
+}
+
+/* ---- 退费办法 ---- */
+
+.lp-policy {
+  margin-top: 32px;
+  padding: 20px 18px 22px;
+  border: 1px solid var(--lp-line);
+  border-left: 4px solid var(--lp-yellow);
+  background: var(--lp-paper-soft);
+}
+
+.lp-policy-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--lp-hairline);
+}
+
+.lp-policy-title {
+  margin: 0;
+  font-family: var(--lp-font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.lp-policy-tag {
+  flex: 0 0 auto;
+  font-family: var(--lp-font-ui);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--lp-muted);
+}
+
+.lp-policy-intro {
+  margin: 14px 0 0;
+  font-family: var(--lp-font-ui);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--lp-ink);
+}
+
+.lp-policy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-policy-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.lp-policy-mark {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  background: var(--lp-yellow);
+  color: var(--lp-ink);
+  font-family: var(--lp-font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-policy-text {
+  margin: 0;
+  font-family: var(--lp-font-ui);
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--lp-muted);
+}
+
+.lp-policy-text strong {
+  color: var(--lp-ink);
+  font-weight: 700;
 }
 
 /* ---- 页脚 / 状态 ---- */
@@ -902,4 +990,20 @@
   border: 1px solid var(--lp-line);
   -webkit-touch-callout: default;
   user-select: auto;
+}
+
+/* ---- 小屏适配 ---- */
+
+@media (max-width: 360px) {
+  .lottery-page {
+    padding: 16px 16px 32px;
+  }
+
+  .lp-tabs {
+    gap: 20px;
+  }
+
+  .lp-policy {
+    padding: 18px 14px 20px;
+  }
 }
