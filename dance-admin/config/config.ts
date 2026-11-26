@@ -118,7 +118,7 @@ const config: UmiConfig = defineConfig({
    * @name layout 插件
    * @doc https://umijs.org/docs/max/layout-menu
    */
-  title: '优舞盟后台管理',
+  title: '优舞盟',
   layout: {
     // 不使用国际化：菜单名直接使用 routes.ts 中的中文 name
     locale: false,

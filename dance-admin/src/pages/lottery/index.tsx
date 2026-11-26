@@ -162,6 +162,8 @@ const LotteryPage: React.FC = () => {
       setLoadState('error');
       return;
     }
+    // 先设中性标题：授权往返与页面重载期间，分享卡片不应显示后台标题。
+    document.title = '优舞盟 · 赛事抽签';
     let cancelled = false;
     const authFailed = new URLSearchParams(window.location.search).has(
       'auth_error',
@@ -402,6 +404,12 @@ const LotteryPage: React.FC = () => {
   if (authError) {
     return (
       <div className="lottery-page">
+        <img
+          src="/lottery.jpg"
+          alt=""
+          aria-hidden="true"
+          className="lp-share-image"
+        />
         <BrandTopline />
         <PageHeader eventName={meta.event_name} />
         <section className="lp-notfound" role="alert">
@@ -431,6 +439,12 @@ const LotteryPage: React.FC = () => {
 
   return (
     <div className="lottery-page">
+      <img
+        src="/lottery.jpg"
+        alt=""
+        aria-hidden="true"
+        className="lp-share-image"
+      />
       <BrandTopline />
       <PageHeader eventName={meta.event_name} />
       <CompetitionInfo />

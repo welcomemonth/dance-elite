@@ -110,6 +110,16 @@
   color: var(--lp-muted);
 }
 
+/* 仅供微信默认分享抓取缩略图：渲染出 300×300 尺寸但移出可视区，不参与布局。 */
+.lp-share-image {
+  position: fixed;
+  top: 0;
+  left: -9999px;
+  width: 300px;
+  height: 300px;
+  pointer-events: none;
+}
+
 /* ---- 比赛时间与地点 ---- */
 
 .lp-venue {
