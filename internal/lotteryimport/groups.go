@@ -37,17 +37,20 @@ func Genres(players []Player) []model.LotteryGenre {
 
 // Group 为每个「组别 × 舞种」切分字母组。
 //
-// 组数 = max( n/10, n/15 + 1 )，各组人数相差不超过 1，余数从 A 组开始依次 +1。
-// 该规则优先按 10 人一组，同时避免小人数被过度拆分。例如：
+// 组数 = max( n/10, n/15 + 1 )，各组人数相差不超过 1，余数补给靠后的组
+// （新增的人放在最后一组）。例如：
 //
 //	14 人 → 1 组（14）
-//	15 人 → 2 组（8/7）
-//	19 人 → 2 组（10/9）
-//	29 人 → 2 组（15/14）
-//	31 人 → 3 组（11/10/10）
+//	15 人 → 2 组（7/8）
+//	19 人 → 2 组（9/10）
+//	29 人 → 2 组（14/15）
+//	31 人 → 3 组（10/10/11）
+//	36 人 → 3 组（12/12/12）
+//	37 人 → 3 组（12/12/13）
+//	38 人 → 3 组（12/13/13）
 //	39 人 → 3 组（13/13/13）
 //	40 人 → 4 组（10/10/10/10）
-//	49 人 → 4 组（13/12/12/12）
+//	49 人 → 4 组（12/12/12/13）
 //
 // 仅当出现少于 7 人的组时给出提示（当前规则下最小为 7 人，基本不会触发）。
 func Group(players []Player) ([]model.LotteryGroup, []string) {
@@ -84,6 +87,7 @@ func Group(players []Player) ([]model.LotteryGroup, []string) {
 }
 
 // distributeGroupSizes 按组数 = max(n/10, n/15+1) 切分，各组人数差不超过 1。
+// 余数补给靠后的组（最后一组先多 1 人）。
 func distributeGroupSizes(n int) []int {
 	if n <= 0 {
 		return nil
@@ -98,7 +102,7 @@ func distributeGroupSizes(n int) []int {
 	sizes := make([]int, groupCount)
 	for i := range sizes {
 		sizes[i] = base
-		if i < remainder {
+		if i >= groupCount-remainder {
 			sizes[i]++
 		}
 	}
