@@ -138,7 +138,7 @@ func duplicateProblems(rows []row) []string {
 		for i, n := range rowsOfKey {
 			parts[i] = fmt.Sprintf("第 %d 行", n)
 		}
-		problems = append(problems, fmt.Sprintf("身份证号 %s 在%s中重复出现（%s）",
+		problems = append(problems, fmt.Sprintf("证件号 %s 在%s中重复出现（%s）",
 			k.idCard, lotteryGenreLabels[k.genre], strings.Join(parts, "、")))
 	}
 	sort.Strings(problems)

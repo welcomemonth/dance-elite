@@ -11,7 +11,9 @@ import (
 )
 
 var (
-	// lotteryIDPattern 校验 18 位身份证号（末位可为 X）。
+	// lotteryIDPattern 校验 18 位大陆身份证号（末位可为 X）。
+	// 只有规范化后恰好 18 位的证件号才按此规则校验；护照、港澳台通行证等
+	// 其他证件按普通字符串参与比对。
 	lotteryIDPattern = regexp.MustCompile(`^\d{17}[\dX]$`)
 	// ageGroupPattern 从「组别及场次」中提取 U11/U13/U15。
 	ageGroupPattern = regexp.MustCompile(`U1[135]`)
@@ -46,10 +48,12 @@ func parseRow(values []string, cols columnMap, excelRow int) (row, error) {
 	}
 	idCard := utils.NormalizeIDNumber(utils.IDTypeIDCard, rawIDCard)
 	if idCard == "" {
-		return row{}, fmt.Errorf("身份证号为空")
+		return row{}, fmt.Errorf("证件号为空")
 	}
-	if !lotteryIDPattern.MatchString(idCard) {
-		return row{}, fmt.Errorf("身份证号应为 18 位（末位可为 X），实际为 %q", rawIDCard)
+	// 仅 18 位按大陆身份证格式校验；其他证件号（护照、港澳台通行证等）
+	// 按普通字符串比对，不做身份证规则约束。
+	if len(idCard) == 18 && !lotteryIDPattern.MatchString(idCard) {
+		return row{}, fmt.Errorf("18 位证件号格式不正确（应为 17 位数字 + 数字/X），实际为 %q", rawIDCard)
 	}
 	ageGroup, ok := parseAgeGroup(groupText)
 	if !ok {

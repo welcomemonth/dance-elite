@@ -199,7 +199,7 @@ func TestAdminLotteryImportListAndExport(t *testing.T) {
 	if len(rows) != 4 {
 		t.Fatalf("export lines = %d, want 4", len(rows))
 	}
-	if rows[0][0] != "序号" || rows[0][2] != "身份证号" {
+	if rows[0][0] != "序号" || rows[0][2] != "证件号" {
 		t.Fatalf("header = %v", rows[0])
 	}
 	if len(rows[0]) != 12 || rows[0][10] != "抽签微信标识" || rows[0][11] != "抽签微信昵称" {

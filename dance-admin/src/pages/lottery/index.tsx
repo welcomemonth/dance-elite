@@ -92,6 +92,9 @@ function clearAuthAttempted(token: string): void {
   }
 }
 
+/** 仅当证件号为 18 位时才按大陆身份证格式校验；其他证件号按普通字符串比对。 */
+const ID_CARD_18 = /^\d{17}[\dXx]$/;
+
 /** 判断服务端错误是否属于「未查询到/信息不匹配」，用于展示醒目的排查面板。 */
 function isNotFoundMessage(message: string): boolean {
   return (
@@ -246,11 +249,11 @@ const LotteryPage: React.FC = () => {
       return false;
     }
     if (!trimmedID) {
-      setError('请输入身份证号。');
+      setError('请输入证件号。');
       return false;
     }
-    if (trimmedID.length !== 18) {
-      setError('请输入 18 位身份证号。');
+    if (trimmedID.length === 18 && !ID_CARD_18.test(trimmedID)) {
+      setError('18 位证件号格式不正确：应为 17 位数字 + 数字/X。');
       return false;
     }
     return true;
@@ -483,13 +486,15 @@ const LotteryPage: React.FC = () => {
           <div className="lp-notfound-block">
             <p className="lp-notfound-sub">请先自查：</p>
             <ul className="lp-notfound-list">
-              <li>身份证号是否为 18 位，末位 X 是否大写、前后无空格；</li>
+              <li>
+                证件号是否与报名时一致（身份证 18 位、末位 X 大写；护照/港澳台通行证按原号填写，前后无空格）；
+              </li>
               <li>姓名是否与报名时完全一致（不要填家长姓名）；</li>
               <li>报名是否已完成支付（未支付不会进入抽签名单）。</li>
             </ul>
           </div>
           <p className="lp-notfound-help">
-            确认已报名仍查不到？请把「选手姓名 + 身份证号」发给赛事客服核对，
+            确认已报名仍查不到？请把「选手姓名 + 证件号」发给赛事客服核对，
             无需重复提交，也请勿相信非官方渠道。
           </p>
           <button
@@ -508,7 +513,7 @@ const LotteryPage: React.FC = () => {
                 resetView();
               }}
             >
-              改用身份证号查询
+              改用证件号查询
             </button>
           )}
         </section>
@@ -596,17 +601,17 @@ const LotteryPage: React.FC = () => {
             </Field>
           )}
 
-          <Field id="lottery-id" label="身份证号">
+          <Field id="lottery-id" label="证件号">
             <input
               id="lottery-id"
               type="text"
               value={idCard}
               onChange={(e) => setIdCard(e.target.value)}
-              placeholder="18 位身份证号"
+              placeholder="身份证号 / 护照 / 港澳台通行证"
               autoComplete="off"
               spellCheck={false}
               inputMode="text"
-              maxLength={18}
+              maxLength={32}
             />
           </Field>
 
@@ -624,7 +629,7 @@ const LotteryPage: React.FC = () => {
           <p className="lp-hint">
             {isDraw
               ? '输入姓名和证件号即可抽签，无需手动选择舞种；同一选手报名多个舞种时会提示选择。'
-              : '只需输入报名时的身份证号，即可查看该选手全部已抽签信息。'}
+              : '只需输入报名时的证件号（身份证/护照/港澳台通行证），即可查看该选手全部已抽签信息。'}
           </p>
         </form>
       )}

@@ -116,7 +116,7 @@ func (h *lotteryHandler) authCallback(c *gin.Context) {
 func (h *lotteryHandler) lookup(c *gin.Context) {
 	var req model.LotteryLookupRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.AbortError(c, httpx.ErrBadRequest("请求参数错误：身份证号不能为空").WithCause(err))
+		httpx.AbortError(c, httpx.ErrBadRequest("请求参数错误：证件号不能为空").WithCause(err))
 		return
 	}
 	resp, err := h.svc.Lookup(c.Request.Context(), c.Param("token"), req)
@@ -127,11 +127,11 @@ func (h *lotteryHandler) lookup(c *gin.Context) {
 	httpx.OK(c, resp)
 }
 
-// query 只按身份证号查询全部已抽签信息（不需要舞种）。
+// query 只按证件号查询全部已抽签信息（不需要舞种）。
 func (h *lotteryHandler) query(c *gin.Context) {
 	var req model.LotteryLookupRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.AbortError(c, httpx.ErrBadRequest("请求参数错误：身份证号不能为空").WithCause(err))
+		httpx.AbortError(c, httpx.ErrBadRequest("请求参数错误：证件号不能为空").WithCause(err))
 		return
 	}
 	resp, err := h.svc.Query(c.Request.Context(), c.Param("token"), req)
@@ -142,11 +142,11 @@ func (h *lotteryHandler) query(c *gin.Context) {
 	httpx.OK(c, resp)
 }
 
-// draw 按姓名 + 身份证号抽签；舞种为空时由服务端决定（唯一/弹出选择）。
+// draw 按姓名 + 证件号抽签；舞种为空时由服务端决定（唯一/弹出选择）。
 func (h *lotteryHandler) draw(c *gin.Context) {
 	var req model.LotteryDrawRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.AbortError(c, httpx.ErrBadRequest("请求参数错误：姓名和身份证号不能为空").WithCause(err))
+		httpx.AbortError(c, httpx.ErrBadRequest("请求参数错误：姓名和证件号不能为空").WithCause(err))
 		return
 	}
 	actor := service.LotteryActor{}

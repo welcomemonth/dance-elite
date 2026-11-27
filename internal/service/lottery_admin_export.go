@@ -16,10 +16,10 @@ import (
 // lotteryExportSheet 是抽签结果导出工作表名。
 const lotteryExportSheet = "抽签结果"
 
-// Export 导出单场赛事的抽签结果（姓名、身份证号、抽签信息）。
+// Export 导出单场赛事的抽签结果（姓名、证件号、抽签信息）。
 //
 // Excel 导入的选手存有加密证件号，导出时解密回明文；从赛事报名生成的
-// 选手报名库只有哈希，身份证号列回退为掩码。
+// 选手报名库只有哈希，证件号列回退为掩码。
 func (s *AdminLotteryService) Export(ctx context.Context, adminID int64, token string) (*ExportFile, error) {
 	session, _, players, err := s.load(ctx, token)
 	if err != nil {
@@ -49,7 +49,7 @@ func (s *AdminLotteryService) buildLotteryWorkbook(ctx context.Context, players 
 		return nil, fmt.Errorf("rename lottery sheet: %w", err)
 	}
 
-	headers := []any{"序号", "姓名", "身份证号", "年龄组", "舞种",
+	headers := []any{"序号", "姓名", "证件号", "年龄组", "舞种",
 		"分组", "组内序号", "出场顺序", "抽签时间", "抽签方式", "抽签微信标识", "抽签微信昵称"}
 	if err := f.SetSheetRow(lotteryExportSheet, "A1", &headers); err != nil {
 		return nil, fmt.Errorf("write lottery header: %w", err)
@@ -76,7 +76,7 @@ func (s *AdminLotteryService) buildLotteryWorkbook(ctx context.Context, players 
 		if err := f.SetSheetRow(lotteryExportSheet, cell, &values); err != nil {
 			return nil, fmt.Errorf("write lottery row %d: %w", i+1, err)
 		}
-		// 身份证号写成文本，避免 Excel 自动转数字/科学计数法。
+		// 证件号写成文本，避免 Excel 自动转数字/科学计数法。
 		if err := f.SetCellStr(lotteryExportSheet, fmt.Sprintf("C%d", row), idCard); err != nil {
 			return nil, fmt.Errorf("write lottery id card row %d: %w", i+1, err)
 		}

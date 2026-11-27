@@ -61,18 +61,6 @@ const ResultCard: React.FC<{
                 {entry.genre_label} · {entry.age_group}
               </dd>
             </div>
-            {entry.program && (
-              <div>
-                <dt>剧目</dt>
-                <dd>{entry.program}</dd>
-              </div>
-            )}
-            {entry.institution && (
-              <div>
-                <dt>机构</dt>
-                <dd>{entry.institution}</dd>
-              </div>
-            )}
             {entry.drawn_at && (
               <div>
                 <dt>抽签</dt>

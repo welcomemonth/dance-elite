@@ -213,7 +213,7 @@ const ImportLotteryModal: React.FC<{
             </p>
             <p className="ant-upload-text">点击或拖拽报名表到此区域</p>
               <p className="ant-upload-hint">
-                需包含「姓名 / 身份证号 / 组别及场次」列；舞种、剧目、机构、手机号为可选列。
+                需包含「姓名 / 证件号 / 组别及场次」列；证件号支持身份证、护照、港澳台通行证（仅 18 位按身份证格式校验）。舞种、剧目、机构、手机号为可选列。
               </p>
               </Upload.Dragger>
             </Form.Item>

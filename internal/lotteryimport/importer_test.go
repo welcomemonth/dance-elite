@@ -124,7 +124,7 @@ func TestBuildReportsDuplicateAndBadID(t *testing.T) {
 	rows := [][]string{
 		{"张三", testLotteryID(1), "U11组 古典舞"},
 		{"李四", testLotteryID(1), "U11组 古典舞"},
-		{"王五", "31010120150101123", "U11组 古典舞"},
+		{"王五", "3101012015010112AB", "U11组 古典舞"},
 	}
 	_, _, err := BuildReader(bytes.NewReader(writeLotteryTestExcel(t, headers, rows)), "")
 	var validation *ValidationError
@@ -137,6 +137,24 @@ func TestBuildReportsDuplicateAndBadID(t *testing.T) {
 	}
 	if !strings.Contains(problems, "18 位") {
 		t.Errorf("missing invalid id problem: %s", problems)
+	}
+}
+
+func TestBuildAcceptsPassportNumber(t *testing.T) {
+	headers := []string{"姓名", "证件号", "组别", "舞种"}
+	rows := [][]string{
+		{"张三", "E12345678", "U11", "古典舞"},
+		{"李四", "H1234567", "U11", "民族民间舞"},
+	}
+	result, _, err := BuildReader(bytes.NewReader(writeLotteryTestExcel(t, headers, rows)), "")
+	if err != nil {
+		t.Fatalf("BuildReader: %v", err)
+	}
+	if len(result.Players) != 2 {
+		t.Fatalf("players = %d, want 2", len(result.Players))
+	}
+	if result.Players[0].IDCard != "E12345678" || result.Players[1].IDCard != "H1234567" {
+		t.Fatalf("players = %+v", result.Players)
 	}
 }
 

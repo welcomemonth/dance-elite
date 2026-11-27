@@ -34,8 +34,8 @@ func NewLotteryService(stores *store.Store, idCardKey string) *LotteryService {
 
 // lotteryNotFoundMessage 是证件号未命中时的统一提示。抽签现场大量家长不会
 // 区分「没报名」和「填错证件号」，文案必须给出下一步动作，避免直接找客服。
-const lotteryNotFoundMessage = "未查询到报名信息：请确认身份证号与报名时填写的一致（18 位，末位 X 用大写）。" +
-	"若确认已报名，请把「姓名 + 身份证号」发给赛事客服核对。"
+const lotteryNotFoundMessage = "未查询到报名信息：请确认证件号与报名时填写的一致（身份证 18 位、末位 X 用大写；护照/港澳台通行证按原号填写）。" +
+	"若确认已报名，请把「姓名 + 证件号」发给赛事客服核对。"
 
 // Meta 返回页面初始化信息（赛事名称、舞种列表、抽签时间窗口与服务端时间）。
 func (s *LotteryService) Meta(ctx context.Context, token string) (*model.LotteryMeta, error) {
@@ -151,7 +151,7 @@ func (s *LotteryService) Draw(ctx context.Context, token string, req model.Lotte
 			}
 		}
 		if len(matched) == 0 {
-			return httpx.ErrNotFound("信息不匹配：请核对姓名和身份证号是否与报名时一致（证件号末位 X 用大写）")
+			return httpx.ErrNotFound("信息不匹配：请核对姓名和证件号是否与报名时一致（身份证末位 X 用大写；护照/港澳台通行证按原号填写）")
 		}
 		window := lotteryWindowOf(session)
 		if !window.started(now) {
