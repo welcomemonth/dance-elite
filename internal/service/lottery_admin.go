@@ -311,6 +311,10 @@ func (s *AdminLotteryService) UpdateSettings(ctx context.Context, adminID int64,
 	if err != nil {
 		return nil, httpx.ErrBadRequest(err.Error())
 	}
+	shareDesc, shareImage, err := lotteryShareSettings(req.ShareDesc, req.ShareImage)
+	if err != nil {
+		return nil, httpx.ErrBadRequest(err.Error())
+	}
 	session, _, _, err := s.load(ctx, token)
 	if err != nil {
 		return nil, err
@@ -323,6 +327,8 @@ func (s *AdminLotteryService) UpdateSettings(ctx context.Context, adminID int64,
 		RemindBeforeMinutes: req.RemindBeforeMinutes,
 		SMSRemindTemplate:   trimmedPtr(req.SMSRemindTemplate),
 		SMSResultTemplate:   trimmedPtr(req.SMSResultTemplate),
+		ShareDesc:           shareDesc,
+		ShareImage:          shareImage,
 	}
 	if req.EventID != nil && *req.EventID > 0 {
 		event, err := s.stores.Events.Get(ctx, *req.EventID)
@@ -367,6 +373,8 @@ func (s *AdminLotteryService) summary(session *model.LotterySession) model.Admin
 		RemindBeforeMinutes: session.RemindBeforeMinutes,
 		SMSRemindTemplate:   derefString(session.SMSRemindTemplate),
 		SMSResultTemplate:   derefString(session.SMSResultTemplate),
+		ShareDesc:           derefString(session.ShareDesc),
+		ShareImage:          derefString(session.ShareImage),
 		PlayerCount:         session.PlayerCount,
 		DrawnCount:          session.DrawnCount,
 		PendingCount:        session.PlayerCount - session.DrawnCount,

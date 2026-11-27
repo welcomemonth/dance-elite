@@ -11,6 +11,8 @@ interface SettingsFormValues {
   remind_before_minutes?: number;
   sms_remind_template?: string;
   sms_result_template?: string;
+  share_desc?: string;
+  share_image?: string;
 }
 
 /** 「抽签设置」弹窗：维护时间窗口/短信模板，并展示分组进度。 */
@@ -38,6 +40,8 @@ const SettingsLotteryModal: React.FC<{
           remind_before_minutes: data.remind_before_minutes || 120,
           sms_remind_template: data.sms_remind_template,
           sms_result_template: data.sms_result_template,
+          share_desc: data.share_desc,
+          share_image: data.share_image,
         });
       })
       .catch((err) => message.error(err instanceof Error ? err.message : '加载失败'))
@@ -61,6 +65,8 @@ const SettingsLotteryModal: React.FC<{
         remind_before_minutes: values.remind_before_minutes ?? 120,
         sms_remind_template: values.sms_remind_template ?? '',
         sms_result_template: values.sms_result_template ?? '',
+        share_desc: values.share_desc ?? '',
+        share_image: values.share_image ?? '',
       });
       message.success('抽签设置已保存');
       onSuccess();
@@ -142,6 +148,25 @@ const SettingsLotteryModal: React.FC<{
             </Form.Item>
             <Form.Item name="sms_result_template" label="结果短信模板 CODE">
               <Input placeholder="留空则不发结果短信" />
+            </Form.Item>
+            <Form.Item
+              name="share_desc"
+              label="微信分享描述（留空使用默认文案）"
+              extra="分享给朋友时显示在标题下方；分享到朋友圈不显示描述。"
+            >
+              <Input.TextArea
+                rows={2}
+                maxLength={100}
+                showCount
+                placeholder="例如：输入姓名和证件号，抽取比赛出场顺序"
+              />
+            </Form.Item>
+            <Form.Item
+              name="share_image"
+              label="微信分享图片（留空使用默认 /lottery.jpg）"
+              extra="支持 https 绝对地址或以 / 开头的站内路径；建议 500×500 方形、100KB 以内。"
+            >
+              <Input placeholder="https://... 或 /lottery.jpg" />
             </Form.Item>
           </Form>
 

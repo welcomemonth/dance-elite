@@ -1,5 +1,6 @@
 import { useParams } from '@umijs/max';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useWechatShare } from '@/utils/wechat-share';
 import CompetitionInfo from './competition-info';
 import Field from './field';
 import { BrandTopline, InvalidLinkHeader, PageHeader } from './header';
@@ -95,6 +96,18 @@ function clearAuthAttempted(token: string): void {
 /** 仅当证件号为 18 位时才按大陆身份证格式校验；其他证件号按普通字符串比对。 */
 const ID_CARD_18 = /^\d{17}[\dXx]$/;
 
+/** 把后台配置的分享图地址解析成微信要求的绝对地址（留空回退默认图）。 */
+function resolveShareImage(raw?: string): string {
+  const value = (raw ?? '').trim();
+  if (/^https?:\/\//i.test(value)) {
+    return value;
+  }
+  if (value.startsWith('/') && !value.startsWith('//')) {
+    return new URL(value, window.location.origin).href;
+  }
+  return new URL('/lottery.jpg', window.location.origin).href;
+}
+
 /** 判断服务端错误是否属于「未查询到/信息不匹配」，用于展示醒目的排查面板。 */
 function isNotFoundMessage(message: string): boolean {
   return (
@@ -137,6 +150,18 @@ const LotteryPage: React.FC = () => {
   const [authError, setAuthError] = useState(false);
   const restoredRef = useRef(false);
   const clock = useLotteryClock(meta);
+
+  // 微信内分享：授权完成后再配置，标题/描述/缩略图由 JS-SDK 精确指定。
+  useWechatShare(
+    meta?.authorized && !authError
+      ? {
+          title: `抽签 | ${meta.event_name}`,
+          desc: meta.share_desc || '输入姓名和证件号，抽取比赛出场顺序',
+          link: window.location.href.split('#')[0],
+          imgUrl: resolveShareImage(meta.share_image),
+        }
+      : null,
+  );
 
   /** 统一收敛一次查询/抽签结果。 */
   const applyEntries = useCallback(
@@ -407,12 +432,6 @@ const LotteryPage: React.FC = () => {
   if (authError) {
     return (
       <div className="lottery-page">
-        <img
-          src="/lottery.jpg"
-          alt=""
-          aria-hidden="true"
-          className="lp-share-image"
-        />
         <BrandTopline />
         <PageHeader eventName={meta.event_name} />
         <section className="lp-notfound" role="alert">
@@ -442,12 +461,6 @@ const LotteryPage: React.FC = () => {
 
   return (
     <div className="lottery-page">
-      <img
-        src="/lottery.jpg"
-        alt=""
-        aria-hidden="true"
-        className="lp-share-image"
-      />
       <BrandTopline />
       <PageHeader eventName={meta.event_name} />
       <CompetitionInfo />

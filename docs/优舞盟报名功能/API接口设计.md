@@ -1788,6 +1788,25 @@ curl "https://api.example.com/h5/audio-review/a8K2mP9x?keyword=%E5%BC%A0%E5%B0%8
 - iOS 微信偶发丢 cookie：前端在同一标签页只自动重试一次，之后展示「重新授权」，避免无限跳转。
 - 记录身份属于个人信息：页面底部与授权失败页均提示；日志与后台列表按掩码展示，完整 `openid` 仅在后台抽签详情中可见。
 
+### 7.2.9 微信 JS-SDK 分享签名
+
+`GET /h5/wechat/js-sdk-config?url={page_url}`
+
+供公众号 H5 自定义分享卡片（标题/描述/缩略图）使用。仅微信浏览器可访问；`page_url` 必须是 `server.public_base_url` 下的完整地址（含 query、不含 `#`），否则返回 40001。前端公共工具在 `dance-admin/src/utils/wechat-share.ts`（`setupWechatShare` / `useWechatShare`），任意页面传入标题、描述、链接与缩略图绝对地址即可复用。
+
+**响应参数**
+
+| 参数名 | 类型 | 说明 |
+|---|---|---|
+| app_id | string | 公众号 appid（`WECHAT_MP_APPID`） |
+| timestamp | int | 签名时间戳（秒） |
+| nonce_str | string | 随机串 |
+| signature | string | `sha1("jsapi_ticket=...&noncestr=...&timestamp=...&url=...")` |
+
+说明：`jsapi_ticket` 进程内缓存 7200 秒、提前 5 分钟刷新；access_token 失效时强制刷新后重试一次。公众号后台需配置 **JS 接口安全域名**（`MP_verify_*.txt` 放站点根目录）。分享缩略图建议方形 ≥300×300、HTTPS 绝对地址。
+
+**失败响应**：40001（url 缺失/非法/非本站），50001（微信签名接口异常）。
+
 ## 7.3 后台赛事抽签（`/api/v1/admin/lottery`）
 
 后台「赛事管理 → 赛事抽签」页使用的接口。数据与 7.2 共用 `lottery_*` 表；创建、修改设置、导出均记 `admin_logs`（`admin.lottery.import` / `admin.lottery.settings` / `admin.lottery.export`）。

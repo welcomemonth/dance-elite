@@ -57,9 +57,12 @@ type LotterySession struct {
 	RemindBeforeMinutes int
 	SMSRemindTemplate   *string
 	SMSResultTemplate   *string
-	CreatedBy           *int64
-	CreatedAt           string
-	UpdatedAt           string
+	// ShareDesc / ShareImage 是 H5 微信分享卡片的描述与缩略图；为空时用默认值。
+	ShareDesc  *string
+	ShareImage *string
+	CreatedBy  *int64
+	CreatedAt  string
+	UpdatedAt  string
 	// PlayerCount / DrawnCount 是列表/详情用的聚合值。
 	PlayerCount int
 	DrawnCount  int
@@ -143,6 +146,9 @@ type LotteryMeta struct {
 	EndAt      string         `json:"end_at,omitempty"`
 	ServerTime string         `json:"server_time"`
 	Status     string         `json:"status"`
+	// ShareDesc / ShareImage 是后台配置的微信分享描述与缩略图；为空时前端用默认。
+	ShareDesc  string `json:"share_desc,omitempty"`
+	ShareImage string `json:"share_image,omitempty"`
 	// Authorized 表示当前浏览器已通过公众号网页授权（或服务端处于
 	// 本地调试的 open 模式）。前端在 false 时跳转授权，不渲染表单。
 	Authorized bool `json:"authorized"`
@@ -187,11 +193,14 @@ type AdminLotterySession struct {
 	RemindBeforeMinutes int    `json:"remind_before_minutes"`
 	SMSRemindTemplate   string `json:"sms_remind_template,omitempty"`
 	SMSResultTemplate   string `json:"sms_result_template,omitempty"`
-	PlayerCount         int    `json:"player_count"`
-	DrawnCount          int    `json:"drawn_count"`
-	PendingCount        int    `json:"pending_count"`
-	CreatedAt           string `json:"created_at,omitempty"`
-	UpdatedAt           string `json:"updated_at,omitempty"`
+	// ShareDesc / ShareImage 是 H5 微信分享卡片配置；为空表示使用默认值。
+	ShareDesc    string `json:"share_desc,omitempty"`
+	ShareImage   string `json:"share_image,omitempty"`
+	PlayerCount  int    `json:"player_count"`
+	DrawnCount   int    `json:"drawn_count"`
+	PendingCount int    `json:"pending_count"`
+	CreatedAt    string `json:"created_at,omitempty"`
+	UpdatedAt    string `json:"updated_at,omitempty"`
 	// Link 是拼接 public_base_url 后的免登录页面地址；未配置时返回相对路径。
 	Link string `json:"link"`
 }
@@ -256,7 +265,7 @@ type AdminLotteryCreateResult struct {
 	Warnings []string `json:"warnings,omitempty"`
 }
 
-// AdminLotterySettingsRequest 是修改抽签设置（时间窗口/短信模板）的请求体。
+// AdminLotterySettingsRequest 是修改抽签设置（时间窗口/短信模板/分享配置）的请求体。
 type AdminLotterySettingsRequest struct {
 	EventID             *int64 `json:"event_id"`
 	StartAt             string `json:"start_at"`
@@ -264,4 +273,6 @@ type AdminLotterySettingsRequest struct {
 	RemindBeforeMinutes int    `json:"remind_before_minutes"`
 	SMSRemindTemplate   string `json:"sms_remind_template"`
 	SMSResultTemplate   string `json:"sms_result_template"`
+	ShareDesc           string `json:"share_desc"`
+	ShareImage          string `json:"share_image"`
 }

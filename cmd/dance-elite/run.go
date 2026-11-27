@@ -114,6 +114,15 @@ func run(ctx context.Context, cfg *config.Config) error {
 	lotteryAdminService := service.NewAdminLotteryService(stores, cfg.Server.PublicBaseURL, cfg.Secrets.IDCardHMACKey)
 	lotteryAuthService := service.NewLotteryAuthService(stores, mpWxClient, tokens,
 		cfg.Server.PublicBaseURL, cfg.Lottery.AuthMode)
+	// 公众号 JS-SDK 自定义分享：缺少公众号凭据或 public_base_url 时不注册该接口，
+	// 前端分享工具会静默跳过（不影响页面主流程）。
+	var wechatShareService *service.WechatShareService
+	if cfg.Wechat.MPAppID != "" && cfg.Secrets.WechatMPSecret != "" && cfg.Server.PublicBaseURL != "" {
+		wechatShareService, err = service.NewWechatShareService(mpWxClient, cfg.Server.PublicBaseURL)
+		if err != nil {
+			return fmt.Errorf("初始化微信分享服务: %w", err)
+		}
+	}
 	if cfg.Lottery.AuthMode == config.LotteryAuthModeOpen {
 		logger.Log.Warn("抽签 H5 未开启微信网页授权（仅限本地调试）", "reason", cfg.Lottery.AuthModeReason)
 	}
@@ -166,6 +175,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 		Lottery:             lotteryService,
 		LotteryAdmin:        lotteryAdminService,
 		LotteryAuth:         lotteryAuthService,
+		WechatShare:         wechatShareService,
 		Tokens:              tokens,
 		UploadDir:           cfg.Storage.UploadDir,
 		SlowRequestMS:       cfg.Server.SlowRequestMS,

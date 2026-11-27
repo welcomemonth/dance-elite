@@ -31,6 +31,8 @@ type LotterySessionParams struct {
 	RemindBeforeMinutes int
 	SMSRemindTemplate   *string
 	SMSResultTemplate   *string
+	ShareDesc           *string
+	ShareImage          *string
 	CreatedBy           *int64
 }
 
@@ -61,17 +63,20 @@ type LotterySeedPlayer struct {
 }
 
 const lotterySessionColumns = `id, event_id, event_name, token, source, start_at, end_at,
-	remind_before_minutes, sms_remind_template, sms_result_template, created_by, created_at, updated_at`
+	remind_before_minutes, sms_remind_template, sms_result_template,
+	share_desc, share_image, created_by, created_at, updated_at`
 
 // Create 新建抽签会话并写入分组与选手，返回 session id。
 func (s *LotteryStore) Create(ctx context.Context, tx *sql.Tx, params LotterySessionParams,
 	groups []model.LotteryGroup, players []LotteryPlayerParams) (int64, error) {
 	res, err := tx.ExecContext(ctx, `
 		INSERT INTO lottery_sessions (event_id, event_name, token, source, start_at, end_at,
-			remind_before_minutes, sms_remind_template, sms_result_template, created_by)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			remind_before_minutes, sms_remind_template, sms_result_template,
+			share_desc, share_image, created_by)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		params.EventID, params.EventName, params.Token, params.Source, params.StartAt, params.EndAt,
-		params.RemindBeforeMinutes, params.SMSRemindTemplate, params.SMSResultTemplate, params.CreatedBy)
+		params.RemindBeforeMinutes, params.SMSRemindTemplate, params.SMSResultTemplate,
+		params.ShareDesc, params.ShareImage, params.CreatedBy)
 	if err != nil {
 		return 0, fmt.Errorf("insert lottery session: %w", err)
 	}
@@ -112,15 +117,17 @@ func (s *LotteryStore) Replace(ctx context.Context, tx *sql.Tx, sessionID int64,
 	return s.insertPlayers(ctx, tx, sessionID, players)
 }
 
-// UpdateSettings 修改抽签设置（时间窗口/短信模板/关联赛事）。
+// UpdateSettings 修改抽签设置（时间窗口/短信模板/分享配置/关联赛事）。
 func (s *LotteryStore) UpdateSettings(ctx context.Context, tx *sql.Tx, sessionID int64, params LotterySessionParams) error {
 	_, err := tx.ExecContext(ctx, `
 		UPDATE lottery_sessions
 		SET event_id = ?, event_name = ?, start_at = ?, end_at = ?,
-			remind_before_minutes = ?, sms_remind_template = ?, sms_result_template = ?
+			remind_before_minutes = ?, sms_remind_template = ?, sms_result_template = ?,
+			share_desc = ?, share_image = ?
 		WHERE id = ?`,
 		params.EventID, params.EventName, params.StartAt, params.EndAt,
-		params.RemindBeforeMinutes, params.SMSRemindTemplate, params.SMSResultTemplate, sessionID)
+		params.RemindBeforeMinutes, params.SMSRemindTemplate, params.SMSResultTemplate,
+		params.ShareDesc, params.ShareImage, sessionID)
 	if err != nil {
 		return fmt.Errorf("update lottery settings: %w", err)
 	}
@@ -472,17 +479,19 @@ type lotteryQueryer interface {
 
 func scanLotterySession(row rowScanner) (*model.LotterySession, error) {
 	var (
-		session   model.LotterySession
-		eventID   sql.NullInt64
-		startAt   sql.NullString
-		endAt     sql.NullString
-		smsRemind sql.NullString
-		smsResult sql.NullString
-		createdBy sql.NullInt64
+		session    model.LotterySession
+		eventID    sql.NullInt64
+		startAt    sql.NullString
+		endAt      sql.NullString
+		smsRemind  sql.NullString
+		smsResult  sql.NullString
+		shareDesc  sql.NullString
+		shareImage sql.NullString
+		createdBy  sql.NullInt64
 	)
 	if err := row.Scan(&session.ID, &eventID, &session.EventName, &session.Token, &session.Source,
 		&startAt, &endAt, &session.RemindBeforeMinutes, &smsRemind, &smsResult,
-		&createdBy, &session.CreatedAt, &session.UpdatedAt,
+		&shareDesc, &shareImage, &createdBy, &session.CreatedAt, &session.UpdatedAt,
 		&session.PlayerCount, &session.DrawnCount); err != nil {
 		return nil, err
 	}
@@ -491,6 +500,8 @@ func scanLotterySession(row rowScanner) (*model.LotterySession, error) {
 	session.EndAt = nullStringPtr(endAt)
 	session.SMSRemindTemplate = nullStringPtr(smsRemind)
 	session.SMSResultTemplate = nullStringPtr(smsResult)
+	session.ShareDesc = nullStringPtr(shareDesc)
+	session.ShareImage = nullStringPtr(shareImage)
 	session.CreatedBy = nullInt64Ptr(createdBy)
 	return &session, nil
 }

@@ -242,6 +242,80 @@ func TestOAuthAccessTokenEmptyOpenID(t *testing.T) {
 	}
 }
 
+func TestJSApiSignature(t *testing.T) {
+	// 固定向量：原文按微信 JS-SDK 规则拼接，期望值由独立 SHA1 工具核对。
+	got := jsapiSignature(
+		"sM4AOVdWfPE4DxkXGEs8VMCPGGVi4C3VM0P37wVUCFvkVAy_90u5h9nbSlYy3-Sl-HhTdfl2fzFy1AOcHKP7qg",
+		"Wm3WZYTPz0wzccnW",
+		"http://mp.weixin.qq.com?params=value",
+		1414587457,
+	)
+	if want := "0f9de62fce790f9a083d5c99e95740ceb90c27ed"; got != want {
+		t.Fatalf("signature = %q, want %q", got, want)
+	}
+}
+
+func TestJSApiTicketCaches(t *testing.T) {
+	var tokenCalls, ticketCalls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/cgi-bin/stable_token":
+			tokenCalls.Add(1)
+			writeJSON(t, w, map[string]any{"access_token": "token-1", "expires_in": 7200})
+		case "/cgi-bin/ticket/getticket":
+			ticketCalls.Add(1)
+			if got := r.URL.Query().Get("access_token"); got != "token-1" {
+				t.Errorf("access_token = %q, want token-1", got)
+			}
+			if got := r.URL.Query().Get("type"); got != "jsapi" {
+				t.Errorf("type = %q, want jsapi", got)
+			}
+			writeJSON(t, w, map[string]any{"errcode": 0, "ticket": "ticket-1", "expires_in": 7200})
+		default:
+			t.Errorf("unexpected path %s", r.URL.Path)
+		}
+	}))
+	defer server.Close()
+
+	c := NewClient("mp-app", "mp-secret", WithBaseURL(server.URL))
+	for i := 0; i < 2; i++ {
+		ticket, err := c.JSApiTicket(context.Background())
+		if err != nil || ticket != "ticket-1" {
+			t.Fatalf("JSApiTicket = %q, %v", ticket, err)
+		}
+	}
+	if tokenCalls.Load() != 1 || ticketCalls.Load() != 1 {
+		t.Fatalf("tokenCalls=%d ticketCalls=%d, want 1/1", tokenCalls.Load(), ticketCalls.Load())
+	}
+}
+
+func TestJSSDKConfigSignsPageURL(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/cgi-bin/stable_token":
+			writeJSON(t, w, map[string]any{"access_token": "token-1", "expires_in": 7200})
+		case "/cgi-bin/ticket/getticket":
+			writeJSON(t, w, map[string]any{"errcode": 0, "ticket": "ticket-1", "expires_in": 7200})
+		default:
+			t.Errorf("unexpected path %s", r.URL.Path)
+		}
+	}))
+	defer server.Close()
+
+	c := NewClient("mp-app", "mp-secret", WithBaseURL(server.URL))
+	pageURL := "https://elite.example.com/lottery/Token123"
+	cfg, err := c.JSSDKConfig(context.Background(), pageURL)
+	if err != nil {
+		t.Fatalf("JSSDKConfig: %v", err)
+	}
+	if cfg.AppID != "mp-app" || cfg.Timestamp == 0 || cfg.NonceStr == "" {
+		t.Fatalf("config = %+v", cfg)
+	}
+	if want := jsapiSignature("ticket-1", cfg.NonceStr, pageURL, cfg.Timestamp); cfg.Signature != want {
+		t.Fatalf("signature = %q, want %q", cfg.Signature, want)
+	}
+}
+
 func writeJSON(t *testing.T, w http.ResponseWriter, v any) {
 	t.Helper()
 	w.Header().Set("Content-Type", "application/json")

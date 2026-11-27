@@ -8,6 +8,9 @@ package wechat
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"crypto/sha1"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -54,6 +57,14 @@ type OAuthUserInfo struct {
 	UnionID   string
 }
 
+// JSSDKConfig 是 wx.config 所需的公众号 JS-SDK 签名参数。
+type JSSDKConfig struct {
+	AppID     string
+	Timestamp int64
+	NonceStr  string
+	Signature string
+}
+
 // AppID 返回客户端使用的微信 appid（拼授权跳转地址用）。
 func (c *Client) AppID() string { return c.appID }
 
@@ -88,6 +99,12 @@ type Client struct {
 	mu          sync.Mutex
 	token       string
 	tokenExpiry time.Time
+
+	// jsapi_ticket 与 access_token 分开缓存；两者各自持有独立互斥锁，
+	// 刷新 ticket 时会调用 accessToken（另一把锁），避免互相等待。
+	ticketMu     sync.Mutex
+	ticket       string
+	ticketExpiry time.Time
 }
 
 // NewClient 构造微信客户端；HTTP 超时 10 秒。
@@ -230,6 +247,108 @@ func (c *Client) OAuthUserInfo(ctx context.Context, accessToken, openid string) 
 		AvatarURL: resp.HeadImgURL,
 		UnionID:   resp.UnionID,
 	}, nil
+}
+
+// JSApiTicket 获取公众号 JS-SDK 的 jsapi_ticket，并在进程内缓存。
+//
+// ticket 有效期 7200 秒，提前 5 分钟刷新；access_token 失效（40001/40014/42001）
+// 时强制刷新后重试一次。并发调用串行化（本系统分享请求量小，可接受）。
+func (c *Client) JSApiTicket(ctx context.Context) (string, error) {
+	c.ticketMu.Lock()
+	defer c.ticketMu.Unlock()
+
+	if c.ticket != "" && time.Now().Before(c.ticketExpiry) {
+		return c.ticket, nil
+	}
+
+	var lastErr error
+	for attempt := 0; attempt < 2; attempt++ {
+		accessToken, err := c.accessToken(ctx, attempt > 0)
+		if err != nil {
+			return "", err
+		}
+		ticket, expiresIn, err := c.requestJSApiTicket(ctx, accessToken)
+		if err == nil {
+			ttl := time.Duration(expiresIn)*time.Second - 5*time.Minute
+			if ttl < time.Minute {
+				ttl = time.Minute
+			}
+			c.ticket = ticket
+			c.ticketExpiry = time.Now().Add(ttl)
+			return ticket, nil
+		}
+		lastErr = err
+		if !errors.Is(err, errAccessTokenInvalid) {
+			return "", err
+		}
+	}
+	return "", lastErr
+}
+
+func (c *Client) requestJSApiTicket(ctx context.Context, accessToken string) (string, int, error) {
+	q := url.Values{}
+	q.Set("access_token", accessToken)
+	q.Set("type", "jsapi")
+
+	var resp struct {
+		ErrCode   int    `json:"errcode"`
+		ErrMsg    string `json:"errmsg"`
+		Ticket    string `json:"ticket"`
+		ExpiresIn int    `json:"expires_in"`
+	}
+	if err := c.getJSON(ctx, "/cgi-bin/ticket/getticket?"+q.Encode(), &resp); err != nil {
+		return "", 0, fmt.Errorf("wechat jsapi ticket: %w", err)
+	}
+
+	switch resp.ErrCode {
+	case 0:
+	case 40001, 40014, 42001: // invalid / expired access token
+		return "", 0, fmt.Errorf("%w: errcode=%d %s", errAccessTokenInvalid, resp.ErrCode, resp.ErrMsg)
+	default:
+		return "", 0, fmt.Errorf("wechat jsapi ticket: errcode=%d %s", resp.ErrCode, resp.ErrMsg)
+	}
+	if resp.Ticket == "" {
+		return "", 0, errors.New("wechat jsapi ticket: empty ticket")
+	}
+	return resp.Ticket, resp.ExpiresIn, nil
+}
+
+// JSSDKConfig 生成指定页面 URL 的 wx.config 签名参数。
+//
+// pageURL 必须是浏览器地址栏的完整 URL（含 query、不含 #），
+// 与前端 wx.config 时的页面地址完全一致。
+func (c *Client) JSSDKConfig(ctx context.Context, pageURL string) (JSSDKConfig, error) {
+	ticket, err := c.JSApiTicket(ctx)
+	if err != nil {
+		return JSSDKConfig{}, err
+	}
+	nonce, err := randomHex(16)
+	if err != nil {
+		return JSSDKConfig{}, fmt.Errorf("generate jsapi nonce: %w", err)
+	}
+	timestamp := time.Now().Unix()
+	return JSSDKConfig{
+		AppID:     c.appID,
+		Timestamp: timestamp,
+		NonceStr:  nonce,
+		Signature: jsapiSignature(ticket, nonce, pageURL, timestamp),
+	}, nil
+}
+
+// jsapiSignature 按微信 JS-SDK 规则计算 SHA1 签名（原文不 URL 编码）。
+func jsapiSignature(ticket, nonce, pageURL string, timestamp int64) string {
+	raw := fmt.Sprintf("jsapi_ticket=%s&noncestr=%s&timestamp=%d&url=%s", ticket, nonce, timestamp, pageURL)
+	sum := sha1.Sum([]byte(raw))
+	return hex.EncodeToString(sum[:])
+}
+
+// randomHex 生成 n 字节随机数的十六进制字符串。
+func randomHex(n int) (string, error) {
+	buf := make([]byte, n)
+	if _, err := rand.Read(buf); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(buf), nil
 }
 
 // PhoneNumber 调用 getuserphonenumber 用手机号授权 code 换取手机号。

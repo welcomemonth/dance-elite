@@ -65,6 +65,8 @@ func (s *LotteryService) Meta(ctx context.Context, token string) (*model.Lottery
 		EndAt:      endAt,
 		ServerTime: utils.FormatISO(now),
 		Status:     window.status(now),
+		ShareDesc:  derefString(session.ShareDesc),
+		ShareImage: derefString(session.ShareImage),
 	}, nil
 }
 

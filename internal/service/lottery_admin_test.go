@@ -260,6 +260,8 @@ func TestAdminLotteryUpdateSettings(t *testing.T) {
 			RemindBeforeMinutes: 60,
 			SMSRemindTemplate:   "SMS_1",
 			SMSResultTemplate:   "SMS_2",
+			ShareDesc:           "点击抽取比赛出场顺序",
+			ShareImage:          "https://cdn.example.com/lottery-share.png",
 		})
 	if err != nil {
 		t.Fatalf("update settings: %v", err)
@@ -270,13 +272,33 @@ func TestAdminLotteryUpdateSettings(t *testing.T) {
 	if updated.StartAt != "2027-02-04T08:30:00+08:00" {
 		t.Fatalf("start_at = %q", updated.StartAt)
 	}
+	if updated.ShareDesc != "点击抽取比赛出场顺序" ||
+		updated.ShareImage != "https://cdn.example.com/lottery-share.png" {
+		t.Fatalf("share settings = %+v", updated)
+	}
+
+	lotterySvc := NewLotteryService(env.stores, testLotteryIDKey)
+	meta, err := lotterySvc.Meta(context.Background(), created.Token)
+	if err != nil {
+		t.Fatalf("meta: %v", err)
+	}
+	if meta.ShareDesc != "点击抽取比赛出场顺序" ||
+		meta.ShareImage != "https://cdn.example.com/lottery-share.png" {
+		t.Fatalf("meta share = %+v", meta)
+	}
+
+	_, err = env.svc.UpdateSettings(context.Background(), env.adminID, created.Token,
+		model.AdminLotterySettingsRequest{ShareImage: "javascript:alert(1)"})
+	var biz *httpx.BizError
+	if !errors.As(err, &biz) || biz.Code != httpx.CodeBadRequest {
+		t.Fatalf("err = %v, want bad request for invalid share image", err)
+	}
 
 	_, err = env.svc.UpdateSettings(context.Background(), env.adminID, created.Token,
 		model.AdminLotterySettingsRequest{StartAt: "2027-02-08 10:00", EndAt: "2027-02-07 10:00"})
 	if err == nil {
 		t.Fatal("want error for start after end")
 	}
-	var biz *httpx.BizError
 	if !errors.As(err, &biz) || biz.Code != httpx.CodeBadRequest {
 		t.Fatalf("err = %v, want bad request", err)
 	}

@@ -36,6 +36,10 @@ export interface LotteryMeta {
   server_time: string;
   /** 服务端判定的页面状态 */
   status: LotteryStatus;
+  /** 后台配置的微信分享描述；为空时前端使用默认文案 */
+  share_desc?: string;
+  /** 后台配置的微信分享缩略图（http(s) 绝对地址或 / 开头的站内路径） */
+  share_image?: string;
   /** 当前浏览器是否已通过公众号网页授权（open 调试模式恒为 true） */
   authorized: boolean;
 }

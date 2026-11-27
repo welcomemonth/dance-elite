@@ -730,6 +730,10 @@ export interface LotterySession {
   remind_before_minutes: number;
   sms_remind_template?: string;
   sms_result_template?: string;
+  /** 微信分享描述（为空使用前端默认文案） */
+  share_desc?: string;
+  /** 微信分享缩略图（http(s) 绝对地址或 / 开头的站内路径） */
+  share_image?: string;
   player_count: number;
   drawn_count: number;
   pending_count: number;
@@ -801,6 +805,8 @@ export interface LotterySettingsInput {
   remind_before_minutes?: number;
   sms_remind_template?: string;
   sms_result_template?: string;
+  share_desc?: string;
+  share_image?: string;
 }
 
 // ---------- 后台报名名单（T17 / S2） ----------
