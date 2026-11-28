@@ -1805,6 +1805,11 @@ curl "https://api.example.com/h5/audio-review/a8K2mP9x?keyword=%E5%BC%A0%E5%B0%8
 
 说明：`jsapi_ticket` 进程内缓存 7200 秒、提前 5 分钟刷新；access_token 失效时强制刷新后重试一次。公众号后台需配置 **JS 接口安全域名**（`MP_verify_*.txt` 放站点根目录）。分享缩略图建议方形 ≥300×300、HTTPS 绝对地址。
 
+前置条件（缺一不可，均需在公众号后台配置）：
+- **IP 白名单**：`WECHAT_MP_APPID` 所属公众号开启白名单时，必须包含服务器出口 IP，否则 `cgi-bin/stable_token` 返回 40164，签名接口连带失败（`cause` 字段可在日志中看到具体 IP）。
+- 必须是已认证的公众号；PC 微信与企业微信不支持自定义分享，需在手机微信内验证。
+- 修改 `share_desc` / `share_image` 后重新打开页面才会生效；缩略图地址必须可公开访问（站内 `/` 开头的路径需确认已随前端构建进入 `internal/web/dist`）。
+
 **失败响应**：40001（url 缺失/非法/非本站），50001（微信签名接口异常）。
 
 ## 7.3 后台赛事抽签（`/api/v1/admin/lottery`）

@@ -156,7 +156,11 @@ export async function setupWechatShare(
         wx.onMenuShareTimeline?.(timeline);
         resolve();
       });
-      wx.error(() => resolve());
+      wx.error((error) => {
+        // 常见原因：JS 接口安全域名未配置、服务器出口 IP 不在公众号白名单。
+        console.warn('[wechat-share] wx.config 失败', error);
+        resolve();
+      });
       wx.config({
         debug: false,
         appId: config.app_id,
@@ -171,8 +175,9 @@ export async function setupWechatShare(
         ],
       });
     });
-  } catch {
-    // 分享配置失败不阻断页面主流程。
+  } catch (error) {
+    // 分享配置失败不阻断页面主流程，但要留下排查线索。
+    console.warn('[wechat-share] 分享配置失败', error);
   }
 }
 
