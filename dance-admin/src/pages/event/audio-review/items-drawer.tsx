@@ -14,6 +14,7 @@ import {
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   deleteAudioReviewItem,
+  deleteAudioReviewItems,
   getAudioReviewSession,
   uploadAudioReviewItem,
 } from '@/services/youwumeng/audioReview';
@@ -42,10 +43,11 @@ const ItemsDrawer: React.FC<ItemsDrawerProps> = ({
   onClose,
   onChanged,
 }) => {
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const [detail, setDetail] = useState<AudioReviewSessionDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [editItem, setEditItem] = useState<AudioReviewItem | null>(null);
+  const [selectedKeys, setSelectedKeys] = useState<React.Key[]>([]);
 
   const reload = useCallback(async () => {
     if (!session) {
@@ -67,6 +69,7 @@ const ItemsDrawer: React.FC<ItemsDrawerProps> = ({
     }
     if (!open) {
       setDetail(null);
+      setSelectedKeys([]);
     }
   }, [open, session, reload]);
 
@@ -117,6 +120,33 @@ const ItemsDrawer: React.FC<ItemsDrawerProps> = ({
         err instanceof Error ? err.message : '删除失败，请稍后重试',
       );
     }
+  };
+
+  const handleBatchDelete = () => {
+    if (!session || selectedKeys.length === 0) {
+      return;
+    }
+    const ids = selectedKeys.map(Number);
+    modal.confirm({
+      title: `删除选中的 ${ids.length} 条音频？`,
+      content: '音频文件会一并删除，且无法恢复。',
+      okText: '删除',
+      okButtonProps: { danger: true },
+      cancelText: '取消',
+      onOk: async () => {
+        try {
+          await deleteAudioReviewItems(session.id, ids);
+          message.success(`已删除 ${ids.length} 条`);
+          setSelectedKeys([]);
+          void reload();
+          onChanged?.();
+        } catch (err) {
+          message.error(
+            err instanceof Error ? err.message : '批量删除失败，请稍后重试',
+          );
+        }
+      },
+    });
   };
 
   const columns: TableColumnsType<AudioReviewItem> = [
@@ -201,13 +231,39 @@ const ItemsDrawer: React.FC<ItemsDrawerProps> = ({
         </p>
       </Dragger>
 
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          margin: '16px 0 8px',
+        }}
+      >
+        <Typography.Text type="secondary">
+          {selectedKeys.length > 0
+            ? `已选 ${selectedKeys.length} 条`
+            : `共 ${detail?.items.length ?? 0} 条音频`}
+        </Typography.Text>
+        <Button
+          danger
+          disabled={selectedKeys.length === 0}
+          onClick={handleBatchDelete}
+        >
+          批量删除
+        </Button>
+      </div>
+
       <Table<AudioReviewItem>
-        style={{ marginTop: 16 }}
         rowKey="id"
         size="small"
         loading={loading}
         columns={columns}
         dataSource={detail?.items ?? []}
+        rowSelection={{
+          selectedRowKeys: selectedKeys,
+          preserveSelectedRowKeys: true,
+          onChange: (keys) => setSelectedKeys(keys),
+        }}
         pagination={{ pageSize: 20, showSizeChanger: true }}
         locale={{ emptyText: '暂无音频，先上传一批 mp3' }}
       />

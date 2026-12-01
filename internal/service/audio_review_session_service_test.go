@@ -149,6 +149,44 @@ func TestAudioReviewSessionFlow(t *testing.T) {
 	requireBizCode(t, err, httpx.CodeNotFound)
 }
 
+func TestAudioReviewSessionBatchDelete(t *testing.T) {
+	f := newAudioReviewFixture(t)
+	ctx := context.Background()
+	created, err := f.svc.Create(ctx, f.adminID, model.AdminAudioReviewSessionCreateRequest{Title: "批量删除"})
+	if err != nil {
+		t.Fatalf("create session: %v", err)
+	}
+	first, err := f.svc.UploadItem(ctx, f.adminID, created.ID, audioFile("U11-A1-张三-节目一.mp3"))
+	if err != nil {
+		t.Fatalf("upload first: %v", err)
+	}
+	second, err := f.svc.UploadItem(ctx, f.adminID, created.ID, audioFile("U11-A2-李四-节目二.mp3"))
+	if err != nil {
+		t.Fatalf("upload second: %v", err)
+	}
+	if _, err := f.svc.UploadItem(ctx, f.adminID, created.ID, audioFile("U11-A3-王五-节目三.mp3")); err != nil {
+		t.Fatalf("upload third: %v", err)
+	}
+
+	deleted, err := f.svc.DeleteItems(ctx, f.adminID, created.ID, []int64{first.ID, second.ID, first.ID, 0})
+	if err != nil {
+		t.Fatalf("batch delete: %v", err)
+	}
+	if deleted != 2 {
+		t.Fatalf("deleted = %d, want 2", deleted)
+	}
+	detail, err := f.svc.Get(ctx, created.ID)
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	if len(detail.Items) != 1 {
+		t.Fatalf("remaining items = %d, want 1", len(detail.Items))
+	}
+
+	_, err = f.svc.DeleteItems(ctx, f.adminID, created.ID, nil)
+	requireBizCode(t, err, httpx.CodeBadRequest)
+}
+
 func TestAudioReviewSessionRejectsInvalidInput(t *testing.T) {
 	f := newAudioReviewFixture(t)
 	ctx := context.Background()

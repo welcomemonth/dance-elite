@@ -137,7 +137,58 @@ func (s *AudioReviewSessionService) UpdateItem(ctx context.Context, adminID, ses
 	return &resp, nil
 }
 
-// DeleteItem 删除条目并清理其音频文件。
+// DeleteItems 批量删除条目并清理音频文件，返回实际删除数量。
+func (s *AudioReviewSessionService) DeleteItems(ctx context.Context, adminID, sessionID int64,
+	ids []int64) (int, error) {
+	if _, err := s.loadSession(ctx, sessionID); err != nil {
+		return 0, err
+	}
+	ids = uniquePositiveIDs(ids)
+	if len(ids) == 0 {
+		return 0, httpx.ErrBadRequest("请选择要删除的音频")
+	}
+	if len(ids) > 500 {
+		return 0, httpx.ErrBadRequest("单次最多删除 500 条")
+	}
+
+	var paths []string
+	err := s.stores.WithTx(ctx, func(tx *sql.Tx) error {
+		deleted, err := s.stores.AudioReview.DeleteItems(ctx, tx, sessionID, ids)
+		if err != nil {
+			return err
+		}
+		paths = deleted
+		targetType := "audio_review_item"
+		return adminLog(ctx, s.stores, tx, &adminID, actionAudioReviewItemDelete, &targetType, nil,
+			map[string]any{"session_id": sessionID, "ids": ids, "deleted": len(deleted)})
+	})
+	if err != nil {
+		return 0, httpx.ErrInternal(err, "批量删除音频失败，请稍后重试")
+	}
+	for _, path := range paths {
+		_ = s.files.Remove(path)
+	}
+	return len(paths), nil
+}
+
+// uniquePositiveIDs 去重并过滤非法 ID，保持原顺序。
+func uniquePositiveIDs(ids []int64) []int64 {
+	seen := make(map[int64]struct{}, len(ids))
+	out := make([]int64, 0, len(ids))
+	for _, id := range ids {
+		if id <= 0 {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		out = append(out, id)
+	}
+	return out
+}
+
+// DeleteItem 删除单条条目并清理其音频文件。
 func (s *AudioReviewSessionService) DeleteItem(ctx context.Context, adminID, sessionID, itemID int64) error {
 	var audioPath string
 	err := s.stores.WithTx(ctx, func(tx *sql.Tx) error {

@@ -2496,6 +2496,7 @@ curl -X POST https://api.example.com/api/v1/admin/events/12/audio-review-token \
 | `POST /api/v1/admin/audio-review/sessions` | 新建批次，JSON：`title`（必填）、`event_id`（可选） |
 | `GET /api/v1/admin/audio-review/sessions/{id}` | 批次详情（含全部条目） |
 | `POST /api/v1/admin/audio-review/sessions/{id}/items` | 上传单条音频（multipart，字段名 `audio`） |
+| `POST /api/v1/admin/audio-review/sessions/{id}/items/batch-delete` | 批量删除条目，JSON：`ids`（数组，单次 ≤500） |
 | `PATCH /api/v1/admin/audio-review/sessions/{id}/items/{item_id}` | 修改条目字段（nil 表示不修改） |
 | `DELETE /api/v1/admin/audio-review/sessions/{id}/items/{item_id}` | 删除条目并清理文件 |
 | `POST /api/v1/admin/audio-review/sessions/{id}/token` | 重新生成链接（旧链接立即失效） |

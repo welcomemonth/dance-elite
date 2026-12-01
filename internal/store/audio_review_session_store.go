@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 )
 
 // AudioReviewSessionStore 是独立音频核对批次的数据访问层
@@ -257,6 +258,49 @@ func (s *AudioReviewSessionStore) DeleteItem(ctx context.Context, tx *sql.Tx,
 		return "", fmt.Errorf("delete audio review item %d: %w", itemID, err)
 	}
 	return audioPath, nil
+}
+
+// DeleteItems 批量删除批次内条目，返回被删除条目的音频相对路径。
+// 不存在的 ID 自动忽略，调用方以返回数量为准。
+func (s *AudioReviewSessionStore) DeleteItems(ctx context.Context, tx *sql.Tx,
+	sessionID int64, ids []int64) ([]string, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",")
+	args := make([]any, 0, len(ids)+1)
+	args = append(args, sessionID)
+	for _, id := range ids {
+		args = append(args, id)
+	}
+
+	rows, err := tx.QueryContext(ctx, `
+		SELECT audio_path FROM audio_review_items
+		WHERE session_id = ? AND id IN (`+placeholders+`)`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("list audio paths of session %d: %w", sessionID, err)
+	}
+	paths := make([]string, 0, len(ids))
+	for rows.Next() {
+		var path string
+		if err := rows.Scan(&path); err != nil {
+			rows.Close()
+			return nil, fmt.Errorf("scan audio path: %w", err)
+		}
+		paths = append(paths, path)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, fmt.Errorf("iterate audio paths: %w", err)
+	}
+	rows.Close()
+
+	if _, err := tx.ExecContext(ctx, `
+		DELETE FROM audio_review_items
+		WHERE session_id = ? AND id IN (`+placeholders+`)`, args...); err != nil {
+		return nil, fmt.Errorf("delete audio review items: %w", err)
+	}
+	return paths, nil
 }
 
 // TokenTaken 检查 token 是否已被音频核对批次或赛事审核链接占用。

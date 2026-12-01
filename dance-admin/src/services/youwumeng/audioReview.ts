@@ -53,6 +53,17 @@ export async function deleteAudioReviewItem(id: number, itemId: number): Promise
   await request(`/api/v1/admin/audio-review/sessions/${id}/items/${itemId}`, { method: 'DELETE' });
 }
 
+/** POST /api/v1/admin/audio-review/sessions/{id}/items/batch-delete */
+export async function deleteAudioReviewItems(
+  id: number,
+  ids: number[],
+): Promise<{ deleted: number }> {
+  return request(`/api/v1/admin/audio-review/sessions/${id}/items/batch-delete`, {
+    method: 'POST',
+    data: { ids },
+  });
+}
+
 /** POST /api/v1/admin/audio-review/sessions/{id}/token（旧链接立即失效） */
 export async function regenerateAudioReviewToken(id: number): Promise<AudioReviewSession> {
   return request(`/api/v1/admin/audio-review/sessions/${id}/token`, { method: 'POST' });

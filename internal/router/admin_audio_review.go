@@ -26,6 +26,7 @@ func registerAdminAudioReviewSessionRoutes(group *gin.RouterGroup, svc *service.
 	sessions.POST("", h.create)
 	sessions.GET("/:id", h.get)
 	sessions.POST("/:id/items", h.uploadItem)
+	sessions.POST("/:id/items/batch-delete", h.deleteItems)
 	sessions.PATCH("/:id/items/:item_id", h.updateItem)
 	sessions.DELETE("/:id/items/:item_id", h.deleteItem)
 	sessions.POST("/:id/token", h.regenerateToken)
@@ -121,6 +122,31 @@ func (h *adminAudioReviewHandler) updateItem(c *gin.Context) {
 		return
 	}
 	httpx.OK(c, resp)
+}
+
+// deleteItems 批量删除条目（JSON：ids）。
+func (h *adminAudioReviewHandler) deleteItems(c *gin.Context) {
+	adminID, ok := adminIDOrAbort(c)
+	if !ok {
+		return
+	}
+	id, ok := audioReviewSessionIDParam(c)
+	if !ok {
+		return
+	}
+	var req struct {
+		IDs []int64 `json:"ids"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		httpx.AbortError(c, httpx.ErrBadRequest("请求参数错误：需提供 ids 数组").WithCause(err))
+		return
+	}
+	deleted, err := h.svc.DeleteItems(c.Request.Context(), adminID, id, req.IDs)
+	if err != nil {
+		httpx.AbortError(c, err)
+		return
+	}
+	httpx.OK(c, gin.H{"deleted": deleted})
 }
 
 // deleteItem 删除条目。
