@@ -741,6 +741,8 @@ export interface LotterySession {
   player_count: number;
   drawn_count: number;
   pending_count: number;
+  /** 链接是否已停用（停用后 H5 不能查询/抽签，数据保留） */
+  disabled: boolean;
   created_at?: string;
   updated_at?: string;
   link: string;

@@ -67,6 +67,8 @@ type LotterySession struct {
 	CreatedBy        *int64
 	CreatedAt        string
 	UpdatedAt        string
+	// Disabled 为 true 时抽签链接停用：H5 拒绝查询/抽签，定时任务跳过。
+	Disabled bool
 	// PlayerCount / DrawnCount 是列表/详情用的聚合值。
 	PlayerCount int
 	DrawnCount  int
@@ -150,6 +152,8 @@ type LotteryMeta struct {
 	EndAt      string         `json:"end_at,omitempty"`
 	ServerTime string         `json:"server_time"`
 	Status     string         `json:"status"`
+	// Disabled 表示链接已停用；前端应展示停用提示而非抽签表单。
+	Disabled bool `json:"disabled"`
 	// ShareDesc / ShareImage 是后台配置的微信分享描述与缩略图；为空时前端用默认。
 	ShareDesc  string `json:"share_desc,omitempty"`
 	ShareImage string `json:"share_image,omitempty"`
@@ -210,8 +214,10 @@ type AdminLotterySession struct {
 	PlayerCount      int    `json:"player_count"`
 	DrawnCount       int    `json:"drawn_count"`
 	PendingCount     int    `json:"pending_count"`
-	CreatedAt        string `json:"created_at,omitempty"`
-	UpdatedAt        string `json:"updated_at,omitempty"`
+	// Disabled 为 true 表示抽签链接已停用（可重新启用）。
+	Disabled  bool   `json:"disabled"`
+	CreatedAt string `json:"created_at,omitempty"`
+	UpdatedAt string `json:"updated_at,omitempty"`
 	// Link 是拼接 public_base_url 后的免登录页面地址；未配置时返回相对路径。
 	Link string `json:"link"`
 }

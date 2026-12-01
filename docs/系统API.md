@@ -1586,6 +1586,7 @@ curl "https://api.example.com/h5/audio-review/a8K2mP9x?keyword=%E5%BC%A0%E5%B0%8
 | end_at | string | 抽签截止时间（ISO 8601）；缺省表示不限制 |
 | server_time | string | 服务端当前时间（ISO 8601），前端据此校准倒计时 |
 | status | string | 服务端判定状态：`not_started` / `ongoing` / `ended`（未配置时间窗口时恒为 `ongoing`） |
+| disabled | boolean | 链接是否已停用；为 `true` 时 H5 只展示停用提示，查询/抽签接口返回 40901 |
 | competition_time | string | 比赛时间（每行一个场次）；关联赛事时读取赛事日期与开赛时间，Excel 未关联赛事时取后台填写值；为空不展示 |
 | competition_venue | string | 比赛地点；关联赛事时读取赛事场馆，Excel 未关联赛事时取后台填写值；为空不展示 |
 | authorized | boolean | 当前浏览器是否已通过公众号网页授权；`false` 时前端跳转 `auth/start`（`open` 调试模式恒为 `true`） |
@@ -1820,7 +1821,7 @@ curl "https://api.example.com/h5/audio-review/a8K2mP9x?keyword=%E5%BC%A0%E5%B0%8
 
 ## 7.3 后台赛事抽签（`/api/v1/admin/lottery`）
 
-后台「赛事管理 → 赛事抽签」页使用的接口。数据与 7.2 共用 `lottery_*` 表；创建、修改设置、导出均记 `admin_logs`（`admin.lottery.import` / `admin.lottery.settings` / `admin.lottery.export`）。
+后台「赛事管理 → 赛事抽签」页使用的接口。数据与 7.2 共用 `lottery_*` 表；创建、修改设置、导出、停用/启用、删除均记 `admin_logs`（`admin.lottery.import` / `admin.lottery.settings` / `admin.lottery.export` / `admin.lottery.disabled` / `admin.lottery.delete`）。
 
 ### 7.3.1 抽签列表
 
@@ -1841,6 +1842,7 @@ curl "https://api.example.com/h5/audio-review/a8K2mP9x?keyword=%E5%BC%A0%E5%B0%8
 | list[].sms_remind_template / sms_result_template | string | 短信模板 CODE（可空） |
 | list[].competition_time / competition_venue | string | 后台填写的比赛时间（每行一个场次）与地点；仅未关联赛事的抽签使用 |
 | list[].player_count / drawn_count / pending_count | int | 总人数 / 已抽 / 未抽 |
+| list[].disabled | boolean | 链接是否已停用（停用后 H5 不能查询/抽签，定时任务跳过，数据保留） |
 | list[].created_at / updated_at | string | 创建时间 / 最后修改时间 |
 | list[].link | string | 免登录页面地址；未配置 `public_base_url` 时为相对路径 |
 
@@ -1905,7 +1907,27 @@ Excel 的证件号列支持身份证、护照、港澳台通行证等：规范�
 
 响应同 7.3.1。角色：仅 `admin` / `super_admin`。
 
-### 7.3.5 导出抽签结果
+### 7.3.5 停用 / 启用抽签链接
+
+`PUT /api/v1/admin/lottery/sessions/{token}/disabled`
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| disabled | boolean | `true` 停用、`false` 启用 |
+
+停用后：H5 元信息仍返回（`disabled=true`，页面展示停用提示），但 `lookup` / `query` / `draw` 返回 40901「抽签链接已停用」；定时任务跳过该场的自动分配与短信。数据全部保留，可随时启用。响应同 7.3.1
+
+角色：仅 `admin` / `super_admin`。
+
+### 7.3.6 删除抽签
+
+`DELETE /api/v1/admin/lottery/sessions/{token}`
+
+删除抽签会话及其分组、选手与抽签结果，**不可恢复**；关联赛事不受影响（可重新导入生成新链接）。响应 `data: {}`。
+
+错误：40401（抽签不存在）。角色：仅 `admin` / `super_admin`。
+
+### 7.3.7 导出抽签结果
 
 `GET /api/v1/admin/lottery/sessions/{token}/export`
 

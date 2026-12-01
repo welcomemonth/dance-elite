@@ -29,6 +29,8 @@ func registerAdminLotteryRoutes(group *gin.RouterGroup, svc *service.AdminLotter
 	write := sessions.Group("", middleware.RequireRole(model.RoleSuperAdmin, model.RoleAdmin))
 	write.POST("", h.create)
 	write.PUT("/:token", h.updateSettings)
+	write.PUT("/:token/disabled", h.setDisabled)
+	write.DELETE("/:token", h.deleteSession)
 	write.GET("/:token/export", h.export)
 }
 
@@ -98,6 +100,50 @@ func (h *adminLotteryHandler) updateSettings(c *gin.Context) {
 		return
 	}
 	httpx.OK(c, resp)
+}
+
+// setDisabled 停用或重新启用抽签链接。
+func (h *adminLotteryHandler) setDisabled(c *gin.Context) {
+	adminID, ok := middleware.GetAdminID(c)
+	if !ok {
+		httpx.AbortError(c, httpx.ErrUnauthorized("未登录或登录已过期"))
+		return
+	}
+	token, ok := lotteryTokenParam(c)
+	if !ok {
+		return
+	}
+	var req struct {
+		Disabled bool `json:"disabled"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		httpx.AbortError(c, httpx.ErrBadRequest("请求参数错误：disabled 需为布尔值").WithCause(err))
+		return
+	}
+	resp, err := h.svc.SetDisabled(c.Request.Context(), adminID, token, req.Disabled)
+	if err != nil {
+		httpx.AbortError(c, err)
+		return
+	}
+	httpx.OK(c, resp)
+}
+
+// deleteSession 删除一场抽签（含分组、选手与结果）。
+func (h *adminLotteryHandler) deleteSession(c *gin.Context) {
+	adminID, ok := middleware.GetAdminID(c)
+	if !ok {
+		httpx.AbortError(c, httpx.ErrUnauthorized("未登录或登录已过期"))
+		return
+	}
+	token, ok := lotteryTokenParam(c)
+	if !ok {
+		return
+	}
+	if err := h.svc.Delete(c.Request.Context(), adminID, token); err != nil {
+		httpx.AbortError(c, err)
+		return
+	}
+	httpx.OK(c, gin.H{})
 }
 
 // export 导出抽签结果 Excel（姓名、身份证号、抽签信息）。

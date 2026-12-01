@@ -24,10 +24,16 @@ export const PageHeader: React.FC<{
 );
 
 /** 链接无效时的标题：不展示抽签表单。 */
-export const InvalidLinkHeader: React.FC = () => (
+export const InvalidLinkHeader: React.FC<{
+  title?: string;
+  sub?: string;
+}> = ({
+  title = '链接无效或已失效',
+  sub = '请联系赛事客服获取最新的抽签链接。',
+}) => (
   <header className="lp-header">
     <p className="lp-eyebrow">Link Expired</p>
-    <h1 className="lp-title">链接无效或已失效</h1>
-    <p className="lp-sub">请联系赛事客服获取最新的抽签链接。</p>
+    <h1 className="lp-title">{title}</h1>
+    <p className="lp-sub">{sub}</p>
   </header>
 );

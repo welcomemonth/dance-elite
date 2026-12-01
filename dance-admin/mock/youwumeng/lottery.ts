@@ -39,6 +39,7 @@ interface MockLotterySession {
   sms_result_template?: string;
   created_at?: string;
   updated_at?: string;
+  disabled?: boolean;
   players: MockLotteryPlayer[];
 }
 
@@ -90,6 +91,7 @@ function summarize(session: MockLotterySession) {
     player_count: session.players.length,
     drawn_count: drawn,
     pending_count: session.players.length - drawn,
+    disabled: Boolean(session.disabled),
     created_at: session.created_at,
     updated_at: session.updated_at,
     link: `/lottery/${session.token}`,
@@ -236,6 +238,24 @@ export default {
   'GET /api/v1/admin/lottery/sessions/:token/export': (_req: Request, res: Response) =>
     fail(res, 40001, 'mock 环境不生成 Excel，请连接真实后端导出', 50),
 
+  'PUT /api/v1/admin/lottery/sessions/:token/disabled': (req: Request, res: Response) => {
+    if (!canWrite(req)) return fail(res, 40301, '无权限');
+    const session = findSession(String(req.params.token));
+    if (!session) return fail(res, 40401, '抽签不存在或链接无效');
+    session.disabled = Boolean(req.body?.disabled);
+    session.updated_at = new Date().toISOString();
+    return ok(res, summarize(session));
+  },
+
+  'DELETE /api/v1/admin/lottery/sessions/:token': (req: Request, res: Response) => {
+    if (!canWrite(req)) return fail(res, 40301, '无权限');
+    const token = String(req.params.token);
+    const index = sessions.findIndex((item) => item.token === token);
+    if (index < 0) return fail(res, 40401, '抽签不存在或链接无效');
+    sessions.splice(index, 1);
+    return ok(res, {});
+  },
+
   'GET /h5/lottery/:token': (req: Request, res: Response) => {
     const session = findSession(String(req.params.token));
     if (!session) return fail(res, 40401, '抽签链接无效或已失效');
@@ -253,6 +273,7 @@ export default {
       end_at: session.end_at,
       server_time: new Date().toISOString(),
       status,
+      disabled: Boolean(session.disabled),
       authorized: true,
     });
   },

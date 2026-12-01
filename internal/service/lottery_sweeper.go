@@ -62,6 +62,10 @@ func (s *LotterySweeper) RunOnce(ctx context.Context) error {
 }
 
 func (s *LotterySweeper) process(ctx context.Context, session *model.LotterySession) error {
+	// 停用的抽签不自动分配、不发短信，重新启用后由下一轮继续处理。
+	if session.Disabled {
+		return nil
+	}
 	now := s.now()
 	window := lotteryWindowOf(session)
 

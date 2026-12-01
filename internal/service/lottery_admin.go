@@ -25,6 +25,8 @@ const (
 	adminActionLotteryImport   = "admin.lottery.import"
 	adminActionLotteryExport   = "admin.lottery.export"
 	adminActionLotterySettings = "admin.lottery.settings"
+	adminActionLotteryDelete   = "admin.lottery.delete"
+	adminActionLotteryDisable  = "admin.lottery.disabled"
 )
 
 // AdminLotteryService 承载后台「赛事抽签」页：导入 Excel / 从赛事报名生成、
@@ -376,6 +378,56 @@ func (s *AdminLotteryService) UpdateSettings(ctx context.Context, adminID int64,
 	return &summary, nil
 }
 
+// SetDisabled 停用或重新启用抽签链接（数据保留，H5 停止查询与抽签）。
+func (s *AdminLotteryService) SetDisabled(ctx context.Context, adminID int64, token string, disabled bool) (*model.AdminLotterySession, error) {
+	session, _, _, err := s.load(ctx, token)
+	if err != nil {
+		return nil, err
+	}
+	err = s.stores.WithTx(ctx, func(tx *sql.Tx) error {
+		if err := s.stores.Lottery.SetDisabled(ctx, tx, session.ID, disabled); err != nil {
+			return err
+		}
+		return adminLog(ctx, s.stores, tx, &adminID, adminActionLotteryDisable,
+			strPtr("lottery"), &session.ID, map[string]any{"disabled": disabled})
+	})
+	if errors.Is(err, store.ErrNotFound) {
+		return nil, httpx.ErrNotFound("抽签不存在或链接无效")
+	}
+	if err != nil {
+		return nil, httpx.ErrInternal(err, "更新抽签状态失败，请稍后重试")
+	}
+	updated, _, _, err := s.load(ctx, token)
+	if err != nil {
+		return nil, err
+	}
+	summary := s.summary(updated)
+	return &summary, nil
+}
+
+// Delete 删除一场抽签（含分组、选手与抽签结果），不影响关联赛事。
+func (s *AdminLotteryService) Delete(ctx context.Context, adminID int64, token string) error {
+	session, _, _, err := s.load(ctx, token)
+	if err != nil {
+		return err
+	}
+	err = s.stores.WithTx(ctx, func(tx *sql.Tx) error {
+		if err := s.stores.Lottery.Delete(ctx, tx, session.ID); err != nil {
+			return err
+		}
+		return adminLog(ctx, s.stores, tx, &adminID, adminActionLotteryDelete,
+			strPtr("lottery"), &session.ID, map[string]any{"token": session.Token})
+	})
+	if errors.Is(err, store.ErrNotFound) {
+		return httpx.ErrNotFound("抽签不存在或链接无效")
+	}
+	if err != nil {
+		return httpx.ErrInternal(err, "删除抽签失败，请稍后重试")
+	}
+	logger.Event(ctx, "lottery.deleted", "删除赛事抽签", "session_id", session.ID)
+	return nil
+}
+
 // summary 由抽签会话生成后台列表项。
 func (s *AdminLotteryService) summary(session *model.LotterySession) model.AdminLotterySession {
 	return model.AdminLotterySession{
@@ -396,6 +448,7 @@ func (s *AdminLotteryService) summary(session *model.LotterySession) model.Admin
 		PlayerCount:         session.PlayerCount,
 		DrawnCount:          session.DrawnCount,
 		PendingCount:        session.PlayerCount - session.DrawnCount,
+		Disabled:            session.Disabled,
 		CreatedAt:           session.CreatedAt,
 		UpdatedAt:           session.UpdatedAt,
 		Link:                s.link(session.Token),

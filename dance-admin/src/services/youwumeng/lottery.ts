@@ -35,6 +35,22 @@ export async function updateLotterySession(
   return request(`/api/v1/admin/lottery/sessions/${token}`, { method: 'PUT', data });
 }
 
+/** PUT /api/v1/admin/lottery/sessions/{token}/disabled */
+export async function setLotterySessionDisabled(
+  token: string,
+  disabled: boolean,
+): Promise<LotterySession> {
+  return request(`/api/v1/admin/lottery/sessions/${token}/disabled`, {
+    method: 'PUT',
+    data: { disabled },
+  });
+}
+
+/** DELETE /api/v1/admin/lottery/sessions/{token} */
+export async function deleteLotterySession(token: string): Promise<void> {
+  await request(`/api/v1/admin/lottery/sessions/${token}`, { method: 'DELETE' });
+}
+
 /** GET /api/v1/admin/lottery/sessions/{token}/export：导出抽签结果 Excel。 */
 export async function exportLotterySession(token: string, filename: string): Promise<void> {
   await downloadFile(`/api/v1/admin/lottery/sessions/${token}/export`, undefined, filename);

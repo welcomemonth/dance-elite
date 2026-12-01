@@ -200,6 +200,11 @@ const LotteryPage: React.FC = () => {
       .then((data) => {
         if (cancelled) return;
         document.title = `抽签 | ${data.event_name}`;
+        if (data.disabled) {
+          setMeta(data);
+          setLoadState('done');
+          return;
+        }
         if (data.authorized) {
           clearAuthAttempted(token);
           setMeta(data);
@@ -226,7 +231,8 @@ const LotteryPage: React.FC = () => {
 
   // 再次打开页面时自动带出上次输入的证件号并展示结果（需求：提示上次抽签时间）。
   useEffect(() => {
-    if (!token || !meta || restoredRef.current || authError) return;
+    if (!token || !meta || meta.disabled || restoredRef.current || authError)
+      return;
     restoredRef.current = true;
     const remembered = loadRemembered(token);
     if (!remembered) return;
@@ -416,6 +422,18 @@ const LotteryPage: React.FC = () => {
     return (
       <div className="lottery-page">
         <p className="lp-state-text">加载中…</p>
+      </div>
+    );
+  }
+
+  if (loadState === 'done' && meta?.disabled) {
+    return (
+      <div className="lottery-page">
+        <BrandTopline />
+        <InvalidLinkHeader
+          title="抽签链接已停用"
+          sub="本场抽签链接已停用，如有疑问请联系赛事客服。"
+        />
       </div>
     );
   }

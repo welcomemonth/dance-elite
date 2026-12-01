@@ -7,8 +7,10 @@ import dayjs from 'dayjs';
 import React, { useRef, useState } from 'react';
 import { formatDateTime } from '@/services/youwumeng/format';
 import {
+  deleteLotterySession,
   exportLotterySession,
   listLotterySessions,
+  setLotterySessionDisabled,
 } from '@/services/youwumeng/lottery';
 import type { LotterySession } from '@/services/youwumeng/typings';
 import DrawsModal from './draws-modal';
@@ -26,7 +28,7 @@ function windowText(record: LotterySession): string {
 }
 
 const EventLottery: React.FC = () => {
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const access = useAccess();
   const actionRef = useRef<ActionType>(null);
   const [importOpen, setImportOpen] = useState(false);
@@ -43,6 +45,51 @@ const EventLottery: React.FC = () => {
         err instanceof Error ? err.message : '导出失败，请稍后重试',
       );
     }
+  };
+
+  const handleToggleDisabled = (record: LotterySession) => {
+    const next = !record.disabled;
+    modal.confirm({
+      title: next ? '停用抽签链接？' : '重新启用抽签链接？',
+      content: next
+        ? '停用后 H5 无法查询和抽签，定时任务也会跳过该场；数据保留，可随时重新启用。'
+        : '启用后链接恢复可用。',
+      okText: next ? '停用' : '启用',
+      okButtonProps: next ? { danger: true } : undefined,
+      cancelText: '取消',
+      onOk: async () => {
+        try {
+          await setLotterySessionDisabled(record.token, next);
+          message.success(next ? '已停用' : '已启用');
+          actionRef.current?.reload();
+        } catch (err) {
+          message.error(
+            err instanceof Error ? err.message : '操作失败，请稍后重试',
+          );
+        }
+      },
+    });
+  };
+
+  const handleDelete = (record: LotterySession) => {
+    modal.confirm({
+      title: '删除这场抽签？',
+      content: `将删除「${record.event_name}」的全部分组、选手与抽签结果，且无法恢复；关联赛事不受影响。`,
+      okText: '删除',
+      okButtonProps: { danger: true },
+      cancelText: '取消',
+      onOk: async () => {
+        try {
+          await deleteLotterySession(record.token);
+          message.success('已删除');
+          actionRef.current?.reload();
+        } catch (err) {
+          message.error(
+            err instanceof Error ? err.message : '删除失败，请稍后重试',
+          );
+        }
+      },
+    });
   };
 
   const columns: ProColumns<LotterySession>[] = [
@@ -88,6 +135,13 @@ const EventLottery: React.FC = () => {
       ),
     },
     {
+      title: '状态',
+      dataIndex: 'disabled',
+      width: 90,
+      render: (_, record) =>
+        record.disabled ? <Tag>已停用</Tag> : <Tag color="success">正常</Tag>,
+    },
+    {
       title: '抽签进度',
       dataIndex: 'drawn_count',
       width: 170,
@@ -122,7 +176,7 @@ const EventLottery: React.FC = () => {
     {
       title: '操作',
       valueType: 'option',
-      width: 180,
+      width: 260,
       render: (_, record) => (
         <Space wrap size={4}>
           <Typography.Link onClick={() => setDrawsToken(record.token)}>
@@ -134,6 +188,19 @@ const EventLottery: React.FC = () => {
           {access.canAdmin && (
             <Typography.Link onClick={() => void handleExport(record)}>
               导出结果
+            </Typography.Link>
+          )}
+          {access.canAdmin && (
+            <Typography.Link onClick={() => handleToggleDisabled(record)}>
+              {record.disabled ? '启用' : '停用'}
+            </Typography.Link>
+          )}
+          {access.canAdmin && (
+            <Typography.Link
+              style={{ color: '#ff4d4f' }}
+              onClick={() => handleDelete(record)}
+            >
+              删除
             </Typography.Link>
           )}
         </Space>

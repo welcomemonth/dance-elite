@@ -66,7 +66,7 @@ type LotterySeedPlayer struct {
 
 const lotterySessionColumns = `id, event_id, event_name, token, source, start_at, end_at,
 	remind_before_minutes, sms_remind_template, sms_result_template,
-	share_desc, share_image, competition_time, competition_venue, created_by, created_at, updated_at`
+	share_desc, share_image, competition_time, competition_venue, created_by, created_at, updated_at, disabled`
 
 // Create 新建抽签会话并写入分组与选手，返回 session id。
 func (s *LotteryStore) Create(ctx context.Context, tx *sql.Tx, params LotterySessionParams,
@@ -163,6 +163,45 @@ func (s *LotteryStore) insertPlayers(ctx context.Context, tx *sql.Tx, sessionID 
 			player.Institution, player.Program, player.Phone); err != nil {
 			return fmt.Errorf("insert lottery player %q: %w", player.Name, err)
 		}
+	}
+	return nil
+}
+
+// SetDisabled 切换抽签链接停用状态。
+func (s *LotteryStore) SetDisabled(ctx context.Context, tx *sql.Tx, sessionID int64, disabled bool) error {
+	res, err := tx.ExecContext(ctx, `UPDATE lottery_sessions SET disabled = ? WHERE id = ?`,
+		boolInt(disabled), sessionID)
+	if err != nil {
+		return fmt.Errorf("set lottery session %d disabled: %w", sessionID, err)
+	}
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("lottery disabled affected: %w", err)
+	}
+	if affected == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// Delete 删除抽签会话及其分组、选手记录（抽签结果一并清除）。
+func (s *LotteryStore) Delete(ctx context.Context, tx *sql.Tx, sessionID int64) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM lottery_players WHERE session_id = ?`, sessionID); err != nil {
+		return fmt.Errorf("delete lottery players of session %d: %w", sessionID, err)
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM lottery_groups WHERE session_id = ?`, sessionID); err != nil {
+		return fmt.Errorf("delete lottery groups of session %d: %w", sessionID, err)
+	}
+	res, err := tx.ExecContext(ctx, `DELETE FROM lottery_sessions WHERE id = ?`, sessionID)
+	if err != nil {
+		return fmt.Errorf("delete lottery session %d: %w", sessionID, err)
+	}
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("lottery delete affected: %w", err)
+	}
+	if affected == 0 {
+		return ErrNotFound
 	}
 	return nil
 }
@@ -500,7 +539,7 @@ func scanLotterySession(row rowScanner) (*model.LotterySession, error) {
 	if err := row.Scan(&session.ID, &eventID, &session.EventName, &session.Token, &session.Source,
 		&startAt, &endAt, &session.RemindBeforeMinutes, &smsRemind, &smsResult,
 		&shareDesc, &shareImage, &compTime, &compVenue, &createdBy, &session.CreatedAt, &session.UpdatedAt,
-		&session.PlayerCount, &session.DrawnCount); err != nil {
+		&session.Disabled, &session.PlayerCount, &session.DrawnCount); err != nil {
 		return nil, err
 	}
 	session.EventID = nullInt64Ptr(eventID)

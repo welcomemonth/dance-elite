@@ -77,6 +77,7 @@ func (s *LotteryService) Meta(ctx context.Context, token string) (*model.Lottery
 		EndAt:            endAt,
 		ServerTime:       utils.FormatISO(now),
 		Status:           window.status(now),
+		Disabled:         session.Disabled,
 		ShareDesc:        derefString(session.ShareDesc),
 		ShareImage:       derefString(session.ShareImage),
 		CompetitionTime:  competitionTime,
@@ -100,6 +101,9 @@ func (s *LotteryService) Lookup(ctx context.Context, token string, req model.Lot
 	session, _, players, err := s.load(ctx, token)
 	if err != nil {
 		return nil, err
+	}
+	if session.Disabled {
+		return nil, httpx.ErrConflict("抽签链接已停用，请联系赛事客服")
 	}
 	now := s.now()
 	if lotteryWindowOf(session).ended(now) && pendingLotteryPlayers(players) > 0 {
@@ -159,6 +163,9 @@ func (s *LotteryService) Draw(ctx context.Context, token string, req model.Lotte
 		session, groups, players, err := s.stores.Lottery.GetByTokenTx(ctx, tx, store.NormalizeLotteryToken(token))
 		if err != nil {
 			return err
+		}
+		if session.Disabled {
+			return httpx.ErrConflict("抽签链接已停用，请联系赛事客服")
 		}
 		matched := make([]int, 0, len(players))
 		for i := range players {
