@@ -48,6 +48,7 @@ type Deps struct {
 	UserContents        *service.AdminUserQueryService
 	Contents            *service.ContentService
 	AudioReview         *service.AudioReviewService
+	AudioReviewSessions *service.AudioReviewSessionService
 	Lottery             *service.LotteryService
 	LotteryAdmin        *service.AdminLotteryService
 	LotteryAuth         *service.LotteryAuthService
@@ -206,6 +207,10 @@ func New(deps Deps) *gin.Engine {
 		}
 		if deps.AudioReview != nil {
 			registerAdminAudioReviewRoutes(admin, deps.AudioReview)
+		}
+		// 后台独立音频核对批次（线下批量上传 mp3，生成免登录试听链接）。
+		if deps.AudioReviewSessions != nil {
+			registerAdminAudioReviewSessionRoutes(admin, deps.AudioReviewSessions)
 		}
 		// 后台赛事抽签（API 文档 7.3）：导入 Excel、维护链接与导出结果。
 		if deps.LotteryAdmin != nil {

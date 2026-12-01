@@ -26,6 +26,11 @@ export default {
       target: 'http://localhost:8080',
       changeOrigin: true,
     },
+    // 上传音频/图片静态访问（/static/materials 等）
+    '/static/': {
+      target: 'http://localhost:8080',
+      changeOrigin: true,
+    },
   },
   test: {
     // localhost:8000/api/** -> https://pro-api.ant-design-demo.workers.dev/api/**

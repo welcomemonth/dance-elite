@@ -97,6 +97,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 	userContentQueryService := service.NewAdminUserQueryService(stores)
 	contentService := service.NewContentService(stores, fileStore)
 	audioReviewService := service.NewAudioReviewService(stores, cfg.Server.PublicBaseURL)
+	audioReviewSessionService := service.NewAudioReviewSessionService(stores, fileStore, cfg.Server.PublicBaseURL)
 	// 抽签 H5：数据存 lottery_* 表；短信未配置时为 nil，提醒/通知自动跳过。
 	smsClient, err := sms.New(sms.Config{
 		AccessKeyID:     cfg.Secrets.SMSAccessKeyID,
@@ -172,6 +173,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 		UserContents:        userContentQueryService,
 		Contents:            contentService,
 		AudioReview:         audioReviewService,
+		AudioReviewSessions: audioReviewSessionService,
 		Lottery:             lotteryService,
 		LotteryAdmin:        lotteryAdminService,
 		LotteryAuth:         lotteryAuthService,

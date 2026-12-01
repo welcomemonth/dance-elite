@@ -114,6 +114,15 @@
   font-size: 15px;
   line-height: 1.5;
   word-break: break-all;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 原文件名（独立音频核对批次上传时展示） */
+.ar-audio-item-file {
+  font-size: 11px;
+  color: var(--ar-text-muted);
+  word-break: break-all;
 }
 
 /* 扩展名徽章 */

@@ -63,6 +63,12 @@ func (s *AudioReviewService) Get(ctx context.Context, token, keyword string) (*m
 	if token == "" {
 		return nil, httpx.ErrNotFound("审核链接无效或已失效")
 	}
+	// 先按独立音频核对批次解析（线下批量上传），未命中再回退赛事报名审核。
+	if data, ok, err := s.getSession(ctx, token, keyword); err != nil {
+		return nil, err
+	} else if ok {
+		return data, nil
+	}
 	event, err := s.stores.Events.GetByAudioReviewToken(ctx, token)
 	if errors.Is(err, store.ErrNotFound) {
 		return nil, httpx.ErrNotFound("审核链接无效或已失效")

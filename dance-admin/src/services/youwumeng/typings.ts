@@ -842,3 +842,46 @@ export interface AdminRegistrationItem {
   material_updated_at: string | null;
   created_at: string;
 }
+
+// ---------- 后台独立音频核对批次 ----------
+
+export interface AudioReviewSession {
+  id: number;
+  event_id: number | null;
+  title: string;
+  token: string;
+  /** 免登录试听链接（含 public_base_url） */
+  link: string;
+  item_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AudioReviewItem {
+  id: number;
+  group_name: string;
+  entry_no: string;
+  player_name: string;
+  program_name: string;
+  original_filename: string;
+  audio_url: string;
+  sort_order: number;
+  created_at: string;
+}
+
+export interface AudioReviewSessionDetail extends AudioReviewSession {
+  items: AudioReviewItem[];
+}
+
+export interface AudioReviewSessionCreateInput {
+  title: string;
+  event_id?: number | null;
+}
+
+export interface AudioReviewItemUpdateInput {
+  group_name?: string;
+  entry_no?: string;
+  player_name?: string;
+  program_name?: string;
+  sort_order?: number;
+}

@@ -30,6 +30,7 @@ type Store struct {
 	MaterialContacts *MaterialContactStore
 	Dashboard        *DashboardStore
 	Lottery          *LotteryStore
+	AudioReview      *AudioReviewSessionStore
 	Boards           *BoardStore
 	Results          *ResultStore
 	Points           *PointsStore
@@ -57,6 +58,7 @@ func New(db *DB) *Store {
 		MaterialContacts: NewMaterialContactStore(db),
 		Dashboard:        NewDashboardStore(db),
 		Lottery:          NewLotteryStore(db),
+		AudioReview:      NewAudioReviewSessionStore(db),
 		Boards:           NewBoardStore(db),
 		Results:          NewResultStore(db),
 		Points:           NewPointsStore(db),

@@ -10,6 +10,11 @@ function displayName(entry: AudioReviewEntry): string {
     : entry.player_name;
 }
 
+/** 搜索文本：姓名/节目名 + 原文件名（批次上传时才有）。 */
+function searchText(entry: AudioReviewEntry): string {
+  return `${displayName(entry)} ${entry.original_filename ?? ''}`.toLowerCase();
+}
+
 /** 从音频 URL 提取扩展名（如 MP3/WAV），用于列表徽章展示 */
 function extOf(url: string): string {
   const m = url.match(/\.(mp3|wav)$/i);
@@ -50,11 +55,11 @@ const AudioReviewPage: React.FC = () => {
     };
   }, [token]);
 
-  // 关键词过滤：contains 匹配，英文不区分大小写，中文正常匹配
+  // 关键词过滤：姓名/节目名/原文件名，英文不区分大小写，中文正常匹配
   const filtered = useMemo(() => {
     const kw = keyword.trim().toLowerCase();
     if (!kw) return entries;
-    return entries.filter((entry) => displayName(entry).toLowerCase().includes(kw));
+    return entries.filter((entry) => searchText(entry).includes(kw));
   }, [entries, keyword]);
 
   const backToList = () => {
@@ -124,7 +129,12 @@ const AudioReviewPage: React.FC = () => {
                     <path d="M8 5v14l11-7z" />
                   </svg>
                 </span>
-                <span className="ar-audio-item-name">{displayName(entry)}</span>
+                <span className="ar-audio-item-name">
+                  <span>{displayName(entry)}</span>
+                  {entry.original_filename && (
+                    <span className="ar-audio-item-file">{entry.original_filename}</span>
+                  )}
+                </span>
                 {extOf(entry.audio_url) && (
                   <span className="ar-audio-item-badge">{extOf(entry.audio_url)}</span>
                 )}

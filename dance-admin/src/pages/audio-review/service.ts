@@ -12,6 +12,8 @@ export interface AudioReviewEntry {
   audio_url: string;
   /** 音频最近更新时间（ISO 8601 本地时间） */
   updated_at: string;
+  /** 上传时的原始文件名（仅独立音频核对批次返回） */
+  original_filename?: string;
 }
 
 export interface AudioReviewData {

@@ -1495,6 +1495,8 @@ curl "https://api.example.com/api/v1/dancers/9002"
 | 请求方法 + URL | `GET /h5/audio-review/{token}` |
 | 鉴权 | 免登录（URL token，8 位大小写字母+数字，不可枚举） |
 
+> token 来源有两类，接口行为一致：① 赛事报名审核（`events.audio_review_token`，动态读取已上传音频的有效报名）；② 独立音频核对批次（`audio_review_sessions.token`，线下批量上传的静态条目，见 10.8）。服务端先查批次、未命中再回退赛事。
+
 **请求参数（Query）**
 
 | 参数名 | 类型 | 必填 | 说明 | 示例值 |
@@ -1505,7 +1507,7 @@ curl "https://api.example.com/api/v1/dancers/9002"
 
 | 参数名 | 类型 | 必填 | 说明 | 示例值 |
 |---|---|---|---|---|
-| token | string | 是 | `events.audio_review_token` | `a8K2mP9x` |
+| token | string | 是 | `events.audio_review_token` 或 `audio_review_sessions.token` | `a8K2mP9x` |
 
 **请求示例**
 
@@ -1523,6 +1525,7 @@ curl "https://api.example.com/h5/audio-review/a8K2mP9x?keyword=%E5%BC%A0%E5%B0%8
 | entries[].program_name | string | 节目名称 |
 | entries[].audio_url | string | 音频播放地址 |
 | entries[].updated_at | string | 音频最近更新时间 |
+| entries[].original_filename | string | 原始文件名；**仅独立批次来源返回**（赛事报名审核不返回） |
 
 ```json
 {
@@ -1546,6 +1549,7 @@ curl "https://api.example.com/h5/audio-review/a8K2mP9x?keyword=%E5%BC%A0%E5%B0%8
 - **安全边界**：仅返回 `status='active'` 且已上传音频的报名；**不含**证件号、电话、机构、订单等任何敏感数据。
 - **审核范围（2026-11-11 定稿）**：核对 = 音频审核，节目名与音频一起展示核对；**照片不审核、不进入本页**，不存在"资料审核页"或图片审核 token。
 - token 重新生成后旧链接立即失效；单 token 限流 60 次/分钟/IP。
+- 独立批次来源的 `keyword` 同时匹配姓名、节目名与原文件名；返回顺序按 `sort_order, id`。
 - 审核完整 URL 由后台按配置 `server.public_base_url` 拼接（`/audio-review/{token}`），不依赖请求 Host；重新生成即失效旧链接。
 - 音频 URL 建议加 referer/短期签名校验，防止被站外盗链。
 
@@ -2449,6 +2453,61 @@ curl -X POST https://api.example.com/api/v1/admin/events/12/audio-review-token \
 - 创建时若按日期判定为 `active`，且已有进行中赛季的日期区间与之重叠 → 40901「赛季时间不能重复」，需先归档当前赛季。
 - 赛季被赛事引用后仅可改名/调整日期/推进状态，不可删除。
 - 创建/编辑/状态流转均记 `admin_logs`（action=`admin.season.create` / `admin.season.update`）。
+
+---
+
+### 10.8 独立音频核对批次（线下批量上传）
+
+**接口概述**
+
+| 项 | 内容 |
+|---|---|
+| 功能说明 | 线下收集一批 mp3、不建赛事时使用：创建批次 → 批量上传音频 → 生成免登录试听链接（复用 7.1 H5） |
+| 基础路径 | `/api/v1/admin/audio-review/sessions` |
+| 鉴权 | 是（admin / cs 均可读写） |
+
+**接口列表**
+
+| 方法 + URL | 说明 |
+|---|---|
+| `GET /api/v1/admin/audio-review/sessions` | 批次列表（含条目数、完整 link） |
+| `POST /api/v1/admin/audio-review/sessions` | 新建批次，JSON：`title`（必填）、`event_id`（可选） |
+| `GET /api/v1/admin/audio-review/sessions/{id}` | 批次详情（含全部条目） |
+| `POST /api/v1/admin/audio-review/sessions/{id}/items` | 上传单条音频（multipart，字段名 `audio`） |
+| `PATCH /api/v1/admin/audio-review/sessions/{id}/items/{item_id}` | 修改条目字段（nil 表示不修改） |
+| `DELETE /api/v1/admin/audio-review/sessions/{id}/items/{item_id}` | 删除条目并清理文件 |
+| `POST /api/v1/admin/audio-review/sessions/{id}/token` | 重新生成链接（旧链接立即失效） |
+| `DELETE /api/v1/admin/audio-review/sessions/{id}` | 删除批次及全部音频 |
+
+**文件名解析规则**
+
+上传时按 `组别-编号-姓名-节目名.mp3` 解析，例如 `U11-A5-刘子涵-《卜卦》.mp3`：
+
+- 节目名取第 4 段之后的**全部剩余内容**（节目名含 `-` 不截断），并去掉首尾《》；
+- 全角 `－`、破折号等统一视为 `-`；
+- 段数不足 4 时整段文件名作为姓名，其余字段留空，可在后台表格修正（上传不会失败）。
+
+**响应参数（条目）**
+
+| 参数名 | 类型 | 说明 |
+|---|---|---|
+| id | integer | 条目 ID |
+| group_name / entry_no | string | 组别、编号（解析所得） |
+| player_name / program_name | string | 姓名、节目名（解析所得） |
+| original_filename | string | 原始文件名（H5 展示、搜索用） |
+| audio_url | string | 音频地址（`/static/materials/audio-review/{session_id}/...`） |
+| sort_order | integer | 排序（默认上传顺序） |
+| created_at | string | 创建时间 |
+
+**校验与限制**
+
+- 仅 mp3、≤100MB、解析时长 ≤4 分钟（与资料上传一致）；
+- 单个文件一个请求，前端并发批量上传，单条失败不影响其他；
+- 文件名解析失败不拒绝上传（整段作为姓名兜底）；
+- 删除批次级联删除条目与 `uploads/audio-review/{id}/` 目录；
+- 创建/上传/修改/删除/重新生成 token 均记 `admin_logs`。
+
+**失败响应**：40001（名称缺失 / 文件格式非法 / ID 非法）、40401（批次或条目不存在、关联赛事不存在）。
 
 ---
 
