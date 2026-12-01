@@ -38,6 +38,8 @@ func parseLotteryImportForm(c *gin.Context) (service.AdminLotteryImportInput, er
 	input.EndAt = c.PostForm("end_at")
 	input.SMSRemind = c.PostForm("sms_remind_template")
 	input.SMSResult = c.PostForm("sms_result_template")
+	input.CompetitionTime = c.PostForm("competition_time")
+	input.CompetitionVenue = c.PostForm("competition_venue")
 	input.Replace = parseFormBool(c.PostForm("replace"))
 	if raw := c.PostForm("remind_before_minutes"); raw != "" {
 		remind, err := strconv.Atoi(raw)

@@ -58,15 +58,29 @@ func (s *LotteryService) Meta(ctx context.Context, token string) (*model.Lottery
 	if window.hasEnd {
 		endAt = utils.FormatISO(window.end)
 	}
+	// 比赛时间与地点：Excel 未关联赛事时用后台填写的值；关联赛事时直接读赛事，
+	// 保证赛事信息修改后 H5 无需重新导入即可同步。
+	competitionTime, competitionVenue := derefString(session.CompetitionTime), derefString(session.CompetitionVenue)
+	if session.EventID != nil {
+		event, eventErr := s.stores.Events.Get(ctx, *session.EventID)
+		if eventErr != nil && !errors.Is(eventErr, store.ErrNotFound) {
+			return nil, httpx.ErrInternal(eventErr, "读取赛事信息失败，请稍后重试")
+		}
+		if event != nil {
+			competitionTime, competitionVenue = lotteryCompetitionFromEvent(event)
+		}
+	}
 	return &model.LotteryMeta{
-		EventName:  session.EventName,
-		Genres:     lotteryGenresOf(players),
-		StartAt:    startAt,
-		EndAt:      endAt,
-		ServerTime: utils.FormatISO(now),
-		Status:     window.status(now),
-		ShareDesc:  derefString(session.ShareDesc),
-		ShareImage: derefString(session.ShareImage),
+		EventName:        session.EventName,
+		Genres:           lotteryGenresOf(players),
+		StartAt:          startAt,
+		EndAt:            endAt,
+		ServerTime:       utils.FormatISO(now),
+		Status:           window.status(now),
+		ShareDesc:        derefString(session.ShareDesc),
+		ShareImage:       derefString(session.ShareImage),
+		CompetitionTime:  competitionTime,
+		CompetitionVenue: competitionVenue,
 	}, nil
 }
 

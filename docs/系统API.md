@@ -1582,6 +1582,8 @@ curl "https://api.example.com/h5/audio-review/a8K2mP9x?keyword=%E5%BC%A0%E5%B0%8
 | end_at | string | 抽签截止时间（ISO 8601）；缺省表示不限制 |
 | server_time | string | 服务端当前时间（ISO 8601），前端据此校准倒计时 |
 | status | string | 服务端判定状态：`not_started` / `ongoing` / `ended`（未配置时间窗口时恒为 `ongoing`） |
+| competition_time | string | 比赛时间（每行一个场次）；关联赛事时读取赛事日期与开赛时间，Excel 未关联赛事时取后台填写值；为空不展示 |
+| competition_venue | string | 比赛地点；关联赛事时读取赛事场馆，Excel 未关联赛事时取后台填写值；为空不展示 |
 | authorized | boolean | 当前浏览器是否已通过公众号网页授权；`false` 时前端跳转 `auth/start`（`open` 调试模式恒为 `true`） |
 
 **失败响应**：40401（token 无效或已失效）。
@@ -1833,6 +1835,7 @@ curl "https://api.example.com/h5/audio-review/a8K2mP9x?keyword=%E5%BC%A0%E5%B0%8
 | list[].start_at / end_at | string | 抽签时间窗口；缺省表示不限制 |
 | list[].remind_before_minutes | int | 截止前提醒分钟数 |
 | list[].sms_remind_template / sms_result_template | string | 短信模板 CODE（可空） |
+| list[].competition_time / competition_venue | string | 后台填写的比赛时间（每行一个场次）与地点；仅未关联赛事的抽签使用 |
 | list[].player_count / drawn_count / pending_count | int | 总人数 / 已抽 / 未抽 |
 | list[].created_at / updated_at | string | 创建时间 / 最后修改时间 |
 | list[].link | string | 免登录页面地址；未配置 `public_base_url` 时为相对路径 |
@@ -1868,6 +1871,8 @@ curl "https://api.example.com/h5/audio-review/a8K2mP9x?keyword=%E5%BC%A0%E5%B0%8
 | end_at | string | 否 | 截止时间；必须晚于开始时间 |
 | remind_before_minutes | int | 否 | 截止前提醒分钟数，默认 120 |
 | sms_remind_template / sms_result_template | string | 否 | 短信模板 CODE |
+| competition_time | string | 否 | 比赛时间，每行一个场次（≤300 字）；仅未关联赛事时展示，关联赛事时改为读取赛事信息 |
+| competition_venue | string | 否 | 比赛地点（≤100 字）；仅未关联赛事时展示 |
 | replace | bool | 否 | 该赛事已有抽签时必须为 `true` 才覆盖（清空已有结果与短信记录，沿用原 token） |
 
 响应：7.3.1 字段 + `warnings`（手机号不合法、分组过小等不阻断导入的提示）。
@@ -1892,6 +1897,7 @@ Excel 的证件号列支持身份证、护照、港澳台通行证等：规范�
 | start_at / end_at | string | 空串表示清除限制 |
 | remind_before_minutes | int | 0 表示使用默认 120 |
 | sms_remind_template / sms_result_template | string | 空串表示不发对应短信 |
+| competition_time / competition_venue | string | 比赛时间（每行一个场次）/ 地点；空串表示不展示。关联赛事的抽签直接读取赛事信息，不使用这两个字段 |
 
 响应同 7.3.1。角色：仅 `admin` / `super_admin`。
 

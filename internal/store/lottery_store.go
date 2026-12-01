@@ -33,6 +33,8 @@ type LotterySessionParams struct {
 	SMSResultTemplate   *string
 	ShareDesc           *string
 	ShareImage          *string
+	CompetitionTime     *string
+	CompetitionVenue    *string
 	CreatedBy           *int64
 }
 
@@ -64,7 +66,7 @@ type LotterySeedPlayer struct {
 
 const lotterySessionColumns = `id, event_id, event_name, token, source, start_at, end_at,
 	remind_before_minutes, sms_remind_template, sms_result_template,
-	share_desc, share_image, created_by, created_at, updated_at`
+	share_desc, share_image, competition_time, competition_venue, created_by, created_at, updated_at`
 
 // Create 新建抽签会话并写入分组与选手，返回 session id。
 func (s *LotteryStore) Create(ctx context.Context, tx *sql.Tx, params LotterySessionParams,
@@ -72,11 +74,12 @@ func (s *LotteryStore) Create(ctx context.Context, tx *sql.Tx, params LotterySes
 	res, err := tx.ExecContext(ctx, `
 		INSERT INTO lottery_sessions (event_id, event_name, token, source, start_at, end_at,
 			remind_before_minutes, sms_remind_template, sms_result_template,
-			share_desc, share_image, created_by)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			share_desc, share_image, competition_time, competition_venue, created_by)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		params.EventID, params.EventName, params.Token, params.Source, params.StartAt, params.EndAt,
 		params.RemindBeforeMinutes, params.SMSRemindTemplate, params.SMSResultTemplate,
-		params.ShareDesc, params.ShareImage, params.CreatedBy)
+		params.ShareDesc, params.ShareImage, params.CompetitionTime, params.CompetitionVenue,
+		params.CreatedBy)
 	if err != nil {
 		return 0, fmt.Errorf("insert lottery session: %w", err)
 	}
@@ -105,10 +108,12 @@ func (s *LotteryStore) Replace(ctx context.Context, tx *sql.Tx, sessionID int64,
 	if _, err := tx.ExecContext(ctx, `
 		UPDATE lottery_sessions
 		SET event_id = ?, event_name = ?, source = ?, start_at = ?, end_at = ?,
-			remind_before_minutes = ?, sms_remind_template = ?, sms_result_template = ?
+			remind_before_minutes = ?, sms_remind_template = ?, sms_result_template = ?,
+			competition_time = ?, competition_venue = ?
 		WHERE id = ?`,
 		params.EventID, params.EventName, params.Source, params.StartAt, params.EndAt,
-		params.RemindBeforeMinutes, params.SMSRemindTemplate, params.SMSResultTemplate, sessionID); err != nil {
+		params.RemindBeforeMinutes, params.SMSRemindTemplate, params.SMSResultTemplate,
+		params.CompetitionTime, params.CompetitionVenue, sessionID); err != nil {
 		return fmt.Errorf("update lottery session: %w", err)
 	}
 	if err := s.insertGroups(ctx, tx, sessionID, groups); err != nil {
@@ -123,11 +128,12 @@ func (s *LotteryStore) UpdateSettings(ctx context.Context, tx *sql.Tx, sessionID
 		UPDATE lottery_sessions
 		SET event_id = ?, event_name = ?, start_at = ?, end_at = ?,
 			remind_before_minutes = ?, sms_remind_template = ?, sms_result_template = ?,
-			share_desc = ?, share_image = ?
+			share_desc = ?, share_image = ?, competition_time = ?, competition_venue = ?
 		WHERE id = ?`,
 		params.EventID, params.EventName, params.StartAt, params.EndAt,
 		params.RemindBeforeMinutes, params.SMSRemindTemplate, params.SMSResultTemplate,
-		params.ShareDesc, params.ShareImage, sessionID)
+		params.ShareDesc, params.ShareImage, params.CompetitionTime, params.CompetitionVenue,
+		sessionID)
 	if err != nil {
 		return fmt.Errorf("update lottery settings: %w", err)
 	}
@@ -487,11 +493,13 @@ func scanLotterySession(row rowScanner) (*model.LotterySession, error) {
 		smsResult  sql.NullString
 		shareDesc  sql.NullString
 		shareImage sql.NullString
+		compTime   sql.NullString
+		compVenue  sql.NullString
 		createdBy  sql.NullInt64
 	)
 	if err := row.Scan(&session.ID, &eventID, &session.EventName, &session.Token, &session.Source,
 		&startAt, &endAt, &session.RemindBeforeMinutes, &smsRemind, &smsResult,
-		&shareDesc, &shareImage, &createdBy, &session.CreatedAt, &session.UpdatedAt,
+		&shareDesc, &shareImage, &compTime, &compVenue, &createdBy, &session.CreatedAt, &session.UpdatedAt,
 		&session.PlayerCount, &session.DrawnCount); err != nil {
 		return nil, err
 	}
@@ -502,6 +510,8 @@ func scanLotterySession(row rowScanner) (*model.LotterySession, error) {
 	session.SMSResultTemplate = nullStringPtr(smsResult)
 	session.ShareDesc = nullStringPtr(shareDesc)
 	session.ShareImage = nullStringPtr(shareImage)
+	session.CompetitionTime = nullStringPtr(compTime)
+	session.CompetitionVenue = nullStringPtr(compVenue)
 	session.CreatedBy = nullInt64Ptr(createdBy)
 	return &session, nil
 }

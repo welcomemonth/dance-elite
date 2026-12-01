@@ -463,7 +463,10 @@ const LotteryPage: React.FC = () => {
     <div className="lottery-page">
       <BrandTopline />
       <PageHeader eventName={meta.event_name} />
-      <CompetitionInfo />
+      <CompetitionInfo
+        time={meta.competition_time}
+        venue={meta.competition_venue}
+      />
       <ScheduleBanner
         meta={meta}
         status={clock.status}

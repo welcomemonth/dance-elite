@@ -40,6 +40,10 @@ export interface LotteryMeta {
   share_desc?: string;
   /** 后台配置的微信分享缩略图（http(s) 绝对地址或 / 开头的站内路径） */
   share_image?: string;
+  /** 比赛时间（每行一个场次）；关联赛事时由服务端读取赛事信息 */
+  competition_time?: string;
+  /** 比赛地点；关联赛事时由服务端读取赛事信息 */
+  competition_venue?: string;
   /** 当前浏览器是否已通过公众号网页授权（open 调试模式恒为 true） */
   authorized: boolean;
 }

@@ -15,6 +15,8 @@ interface ImportFormValues {
   remind_before_minutes?: number;
   sms_remind_template?: string;
   sms_result_template?: string;
+  competition_time?: string;
+  competition_venue?: string;
   replace?: boolean;
 }
 
@@ -103,6 +105,15 @@ const ImportLotteryModal: React.FC<{
     }
     if (values.sms_result_template) {
       formData.append('sms_result_template', values.sms_result_template);
+    }
+    // 关联赛事时比赛信息直接读赛事，不使用手填值。
+    if (source === 'excel' && !values.event_id) {
+      if (values.competition_time) {
+        formData.append('competition_time', values.competition_time);
+      }
+      if (values.competition_venue) {
+        formData.append('competition_venue', values.competition_venue);
+      }
     }
 
     setSubmitting(true);
@@ -223,10 +234,38 @@ const ImportLotteryModal: React.FC<{
             type="info"
             showIcon
             title="将读取该赛事已截止报名后的有效报名（已支付）记录自动分组，无需上传文件。"
-            description="若赛事报名尚未结束或暂无有效报名，会提示无法生成。"
+            description="若赛事报名尚未结束或暂无有效报名，会提示无法生成。比赛时间与地点直接读取赛事信息。"
             style={{ marginBottom: 16 }}
           />
         )}
+
+        {source === 'excel' &&
+          (selectedEventId ? (
+            <Alert
+              type="info"
+              showIcon
+              title="比赛时间与地点将直接读取所选赛事的信息，无需手动填写。"
+              style={{ marginBottom: 16 }}
+            />
+          ) : (
+            <>
+              <Form.Item
+                name="competition_time"
+                label="比赛时间（每行一个场次）"
+                extra="显示在抽签页；关联赛事后改为自动读取赛事信息，此处留空即可。"
+              >
+                <Input.TextArea
+                  rows={3}
+                  maxLength={300}
+                  showCount
+                  placeholder={'如：\n12月5日（周六） 古典舞专场\n12月6日（周日） 民族民间舞专场'}
+                />
+              </Form.Item>
+              <Form.Item name="competition_venue" label="比赛地点">
+                <Input maxLength={100} placeholder="如：上海美兰西湖蜂巢艺术中心" />
+              </Form.Item>
+            </>
+          ))}
 
         <Form.Item name="start_at" label="抽签开始时间（留空表示不限制）">
           <DatePicker showTime format="YYYY-MM-DD HH:mm" style={{ width: '100%' }} />

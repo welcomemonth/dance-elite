@@ -63,6 +63,10 @@ type AdminLotteryImportInput struct {
 	Remind    int
 	SMSRemind string
 	SMSResult string
+	// CompetitionTime / CompetitionVenue 是 H5 展示的比赛时间与地点，
+	// 仅未关联赛事的 Excel 抽签使用。
+	CompetitionTime  string
+	CompetitionVenue string
 	// Replace 为 true 时允许覆盖该赛事已有抽签（清空结果，沿用原 token）。
 	Replace bool
 }
@@ -105,6 +109,10 @@ func (s *AdminLotteryService) Get(ctx context.Context, token string) (*model.Adm
 // 赛事报名模式必须关联赛事。
 func (s *AdminLotteryService) Import(ctx context.Context, adminID int64, in AdminLotteryImportInput) (*model.AdminLotteryCreateResult, error) {
 	startAt, endAt, err := lotteryWindowInput(in.StartAt, in.EndAt)
+	if err != nil {
+		return nil, httpx.ErrBadRequest(err.Error())
+	}
+	competitionTime, competitionVenue, err := lotteryCompetitionInput(in.CompetitionTime, in.CompetitionVenue)
 	if err != nil {
 		return nil, httpx.ErrBadRequest(err.Error())
 	}
@@ -162,6 +170,8 @@ func (s *AdminLotteryService) Import(ctx context.Context, adminID int64, in Admi
 		RemindBeforeMinutes: in.Remind,
 		SMSRemindTemplate:   trimmedPtr(in.SMSRemind),
 		SMSResultTemplate:   trimmedPtr(in.SMSResult),
+		CompetitionTime:     competitionTime,
+		CompetitionVenue:    competitionVenue,
 		CreatedBy:           &adminID,
 	}
 
@@ -315,6 +325,10 @@ func (s *AdminLotteryService) UpdateSettings(ctx context.Context, adminID int64,
 	if err != nil {
 		return nil, httpx.ErrBadRequest(err.Error())
 	}
+	competitionTime, competitionVenue, err := lotteryCompetitionInput(req.CompetitionTime, req.CompetitionVenue)
+	if err != nil {
+		return nil, httpx.ErrBadRequest(err.Error())
+	}
 	session, _, _, err := s.load(ctx, token)
 	if err != nil {
 		return nil, err
@@ -329,6 +343,8 @@ func (s *AdminLotteryService) UpdateSettings(ctx context.Context, adminID int64,
 		SMSResultTemplate:   trimmedPtr(req.SMSResultTemplate),
 		ShareDesc:           shareDesc,
 		ShareImage:          shareImage,
+		CompetitionTime:     competitionTime,
+		CompetitionVenue:    competitionVenue,
 	}
 	if req.EventID != nil && *req.EventID > 0 {
 		event, err := s.stores.Events.Get(ctx, *req.EventID)
@@ -375,6 +391,8 @@ func (s *AdminLotteryService) summary(session *model.LotterySession) model.Admin
 		SMSResultTemplate:   derefString(session.SMSResultTemplate),
 		ShareDesc:           derefString(session.ShareDesc),
 		ShareImage:          derefString(session.ShareImage),
+		CompetitionTime:     derefString(session.CompetitionTime),
+		CompetitionVenue:    derefString(session.CompetitionVenue),
 		PlayerCount:         session.PlayerCount,
 		DrawnCount:          session.DrawnCount,
 		PendingCount:        session.PlayerCount - session.DrawnCount,

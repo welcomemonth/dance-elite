@@ -1,4 +1,4 @@
-import { App, DatePicker, Descriptions, Form, Input, InputNumber, Modal, Table, Typography } from 'antd';
+import { Alert, App, DatePicker, Descriptions, Form, Input, InputNumber, Modal, Table, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
 import React, { useEffect, useState } from 'react';
@@ -13,6 +13,8 @@ interface SettingsFormValues {
   sms_result_template?: string;
   share_desc?: string;
   share_image?: string;
+  competition_time?: string;
+  competition_venue?: string;
 }
 
 /** 「抽签设置」弹窗：维护时间窗口/短信模板，并展示分组进度。 */
@@ -42,6 +44,8 @@ const SettingsLotteryModal: React.FC<{
           sms_result_template: data.sms_result_template,
           share_desc: data.share_desc,
           share_image: data.share_image,
+          competition_time: data.competition_time,
+          competition_venue: data.competition_venue,
         });
       })
       .catch((err) => message.error(err instanceof Error ? err.message : '加载失败'))
@@ -67,6 +71,8 @@ const SettingsLotteryModal: React.FC<{
         sms_result_template: values.sms_result_template ?? '',
         share_desc: values.share_desc ?? '',
         share_image: values.share_image ?? '',
+        competition_time: values.competition_time ?? '',
+        competition_venue: values.competition_venue ?? '',
       });
       message.success('抽签设置已保存');
       onSuccess();
@@ -168,6 +174,33 @@ const SettingsLotteryModal: React.FC<{
             >
               <Input placeholder="https://... 或 /lottery.jpg" />
             </Form.Item>
+            {detail.event_id ? (
+              <Alert
+                type="info"
+                showIcon
+                title="该抽签关联赛事，比赛时间与地点直接读取赛事信息。"
+                description="在赛事编辑中修改比赛日期或地点后，抽签页会自动同步，无需重新导入。"
+                style={{ marginBottom: 16 }}
+              />
+            ) : (
+              <>
+                <Form.Item
+                  name="competition_time"
+                  label="比赛时间（每行一个场次）"
+                  extra="显示在抽签页；留空则不展示该区块。"
+                >
+                  <Input.TextArea
+                    rows={3}
+                    maxLength={300}
+                    showCount
+                    placeholder={'如：\n12月5日（周六） 古典舞专场\n12月6日（周日） 民族民间舞专场'}
+                  />
+                </Form.Item>
+                <Form.Item name="competition_venue" label="比赛地点">
+                  <Input maxLength={100} placeholder="如：上海美兰西湖蜂巢艺术中心" />
+                </Form.Item>
+              </>
+            )}
           </Form>
 
           <Table<LotteryGroupStat>

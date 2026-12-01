@@ -734,6 +734,10 @@ export interface LotterySession {
   share_desc?: string;
   /** 微信分享缩略图（http(s) 绝对地址或 / 开头的站内路径） */
   share_image?: string;
+  /** 比赛时间（每行一个场次）；仅未关联赛事的抽签可编辑 */
+  competition_time?: string;
+  /** 比赛地点；仅未关联赛事的抽签可编辑 */
+  competition_venue?: string;
   player_count: number;
   drawn_count: number;
   pending_count: number;
@@ -807,6 +811,10 @@ export interface LotterySettingsInput {
   sms_result_template?: string;
   share_desc?: string;
   share_image?: string;
+  /** 比赛时间（仅未关联赛事的抽签使用，每行一个场次） */
+  competition_time?: string;
+  /** 比赛地点（仅未关联赛事的抽签使用） */
+  competition_venue?: string;
 }
 
 // ---------- 后台报名名单（T17 / S2） ----------
