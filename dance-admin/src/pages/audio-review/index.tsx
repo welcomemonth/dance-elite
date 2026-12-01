@@ -1,5 +1,6 @@
 import { useParams } from '@umijs/max';
 import React, { useEffect, useMemo, useState } from 'react';
+import AudioPlayer from './player';
 import { fetchAudioReview, type AudioReviewEntry } from './service';
 import './style.css';
 
@@ -8,6 +9,18 @@ function displayName(entry: AudioReviewEntry): string {
   return entry.program_name
     ? `${entry.player_name} · ${entry.program_name}`
     : entry.player_name;
+}
+
+/** 去掉音频扩展名，用于展示原始文件名。 */
+function stripAudioExt(name: string): string {
+  return name.replace(/\.(mp3|wav)$/i, '');
+}
+
+/** 列表/播放器标题：批次来源优先展示原文件名，赛事来源回退姓名 · 节目名。 */
+function listLabel(entry: AudioReviewEntry): string {
+  return entry.original_filename
+    ? stripAudioExt(entry.original_filename)
+    : displayName(entry);
 }
 
 /** 搜索文本：姓名/节目名 + 原文件名（批次上传时才有）。 */
@@ -129,12 +142,7 @@ const AudioReviewPage: React.FC = () => {
                     <path d="M8 5v14l11-7z" />
                   </svg>
                 </span>
-                <span className="ar-audio-item-name">
-                  <span>{displayName(entry)}</span>
-                  {entry.original_filename && (
-                    <span className="ar-audio-item-file">{entry.original_filename}</span>
-                  )}
-                </span>
+                <span className="ar-audio-item-name">{listLabel(entry)}</span>
                 {extOf(entry.audio_url) && (
                   <span className="ar-audio-item-badge">{extOf(entry.audio_url)}</span>
                 )}
@@ -156,18 +164,20 @@ const AudioReviewPage: React.FC = () => {
       </header>
 
       <div className="ar-player-body">
-        <div className="ar-song-name">{displayName(current!)}</div>
+        <div className="ar-player-panel">
+          <p className="ar-player-eyebrow">伴奏校对</p>
+          <h1 className="ar-song-name">{listLabel(current!)}</h1>
 
-        {/* biome-ignore lint/a11y/useMediaCaption: 舞蹈音频为纯音乐，无字幕轨 */}
-        <audio
-          controls
-          preload="metadata"
-          src={current!.audio_url}
-          onError={() => handleAudioError(current!)}
-          onPlaying={() => setPlayerError('')}
-        />
+          <AudioPlayer
+            src={current!.audio_url}
+            onError={() => handleAudioError(current!)}
+            onPlaying={() => setPlayerError('')}
+          />
 
-        {playerError && <div className="ar-hint ar-player-error">{playerError}</div>}
+          {playerError && (
+            <div className="ar-hint ar-player-error">{playerError}</div>
+          )}
+        </div>
 
         <button type="button" className="ar-back-btn" onClick={backToList}>
           ← 返回列表

@@ -107,21 +107,12 @@
   color: #fff;
 }
 
-/* 条目名称（姓名 · 节目名） */
+/* 条目名称 */
 .ar-audio-item-name {
   flex: 1;
   min-width: 0;
   font-size: 15px;
   line-height: 1.5;
-  word-break: break-all;
-  display: flex;
-  flex-direction: column;
-}
-
-/* 原文件名（独立音频核对批次上传时展示） */
-.ar-audio-item-file {
-  font-size: 11px;
-  color: var(--ar-text-muted);
   word-break: break-all;
 }
 
@@ -157,39 +148,158 @@
 .ar-player-body {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 24px 16px 40px;
+  gap: 24px;
+  padding: 28px 20px 48px;
+}
+
+/* 播放器卡片：留白充足、描边与浅阴影，避免原生控件的廉价感 */
+.ar-player-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 32px 28px 28px;
+  border: 1px solid var(--ar-border);
+  border-radius: 24px;
+  background: linear-gradient(180deg, #ffffff 0%, #fbf9f4 100%);
+  box-shadow: 0 12px 32px rgba(43, 43, 43, 0.06);
+}
+
+.ar-player-eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ar-accent);
 }
 
 .ar-song-name {
-  font-size: 18px;
+  margin: 0;
+  font-size: 20px;
   font-weight: 600;
   text-align: center;
-  line-height: 1.5;
+  line-height: 1.55;
   word-break: break-all;
 }
 
-.ar-player-body audio {
+/* 自定义播放器 */
+.ar-player {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.ar-play-toggle {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--ar-accent);
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(176, 141, 87, 0.35);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.ar-play-toggle svg {
+  margin-left: 2px; /* 三角形视觉居中补偿 */
+}
+
+.ar-play-toggle:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(176, 141, 87, 0.42);
+}
+
+.ar-play-toggle:active {
+  transform: scale(0.96);
+}
+
+.ar-play-toggle:focus-visible {
+  outline: 3px solid var(--ar-accent-soft);
+  outline-offset: 3px;
+}
+
+.ar-player-track {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 进度条：已播放部分用金棕色填充 */
+.ar-progress {
+  -webkit-appearance: none;
+  appearance: none;
   width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--ar-accent) var(--ar-progress, 0%),
+    var(--ar-border) var(--ar-progress, 0%)
+  );
+  outline: none;
+  cursor: pointer;
+}
+
+.ar-progress::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--ar-accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+.ar-progress::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--ar-accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+.ar-progress:focus-visible {
+  outline: 3px solid var(--ar-accent-soft);
+  outline-offset: 4px;
+}
+
+.ar-player-time {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--ar-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .ar-player-error {
-  padding: 8px 16px;
+  padding: 0;
+  font-size: 13px;
 }
 
+/* 返回列表：弱化为文字按钮 */
 .ar-back-btn {
   appearance: none;
-  padding: 12px 16px;
-  font-size: 15px;
-  color: var(--ar-accent);
+  align-self: center;
+  padding: 10px 18px;
+  font-size: 14px;
+  color: var(--ar-text-muted);
   background: transparent;
-  border: 1px solid var(--ar-accent);
-  border-radius: 999px;
+  border: none;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: color 0.15s;
 }
 
-.ar-back-btn:active {
-  background: var(--ar-accent);
-  color: #fff;
+.ar-back-btn:hover,
+.ar-back-btn:focus-visible {
+  color: var(--ar-accent);
 }
