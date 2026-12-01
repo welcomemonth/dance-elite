@@ -1,6 +1,7 @@
 import { useParams } from '@umijs/max';
 import React, { useEffect, useMemo, useState } from 'react';
 import { naturalCompare } from '@/utils/natural-sort';
+import { useWechatShare } from '@/utils/wechat-share';
 import AudioPlayer from './player';
 import { fetchAudioReview, type AudioReviewEntry } from './service';
 import './style.css';
@@ -33,6 +34,13 @@ function searchText(entry: AudioReviewEntry): string {
 function extOf(url: string): string {
   const m = url.match(/\.(mp3|wav)$/i);
   return m ? m[1].toUpperCase() : '';
+}
+
+/** 相对站内路径转为绝对地址，供微信分享缩略图使用。 */
+function absoluteAsset(path: string): string {
+  return /^https?:\/\//i.test(path)
+    ? path
+    : new URL(path, window.location.origin).href;
 }
 
 const AudioReviewPage: React.FC = () => {
@@ -69,19 +77,36 @@ const AudioReviewPage: React.FC = () => {
     };
   }, [token]);
 
-  // 关键词过滤：姓名/节目名/原文件名；结果按原文件名自然排序（U11-A1 → U11-A2 → U13-B1）
+  // 关键词过滤：姓名/节目名/原文件名；默认按上传时间倒序（最新在前），时间相同按文件名
   const filtered = useMemo(() => {
     const kw = keyword.trim().toLowerCase();
     const list = kw
       ? entries.filter((entry) => searchText(entry).includes(kw))
       : entries;
-    return [...list].sort((a, b) =>
-      naturalCompare(
+    return [...list].sort((a, b) => {
+      const ta = Date.parse(a.updated_at) || 0;
+      const tb = Date.parse(b.updated_at) || 0;
+      if (ta !== tb) {
+        return tb - ta;
+      }
+      return naturalCompare(
         a.original_filename || displayName(a),
         b.original_filename || displayName(b),
-      ),
-    );
+      );
+    });
   }, [entries, keyword]);
+
+  // 微信内转发：标题用赛事/批次名称，摘要说明当前页面用途，缩略图复用封面图。
+  useWechatShare(
+    loadState === 'done' && eventName
+      ? {
+          title: `伴奏校对 | ${eventName}`,
+          desc: '点击打开伴奏校对页面，试听并核对比赛伴奏音频。',
+          link: window.location.href.split('#')[0],
+          imgUrl: absoluteAsset('/cover.jpg'),
+        }
+      : null,
+  );
 
   const backToList = () => {
     setCurrent(null);
