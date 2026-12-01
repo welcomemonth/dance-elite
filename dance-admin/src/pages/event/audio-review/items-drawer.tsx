@@ -1,6 +1,7 @@
 import { InboxOutlined, ReloadOutlined } from '@ant-design/icons';
 import type { TableColumnsType, UploadProps } from 'antd';
 import {
+  Alert,
   App,
   Button,
   Drawer,
@@ -11,7 +12,7 @@ import {
   Typography,
   Upload,
 } from 'antd';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   deleteAudioReviewItem,
   deleteAudioReviewItems,
@@ -23,11 +24,46 @@ import type {
   AudioReviewSession,
   AudioReviewSessionDetail,
 } from '@/services/youwumeng/typings';
+import { naturalCompare } from '@/utils/natural-sort';
 import EditItemModal from './edit-item-modal';
 
 const { Dragger } = Upload;
 
 const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
+
+type UploadStatus = 'pending' | 'uploading' | 'success' | 'error';
+
+interface UploadTask {
+  uid: string;
+  sessionId: number;
+  key: string;
+  file: File;
+  status: UploadStatus;
+  error?: string;
+}
+
+const STATUS_META: Record<UploadStatus, { color: string; text: string }> = {
+  pending: { color: 'default', text: '等待上传' },
+  uploading: { color: 'processing', text: '上传中' },
+  success: { color: 'success', text: '已完成' },
+  error: { color: 'error', text: '失败' },
+};
+
+/** 重复文件判定键：同一批次内同 名称/大小/修改时间 视为同一文件。 */
+function fileKey(sessionId: number, file: File): string {
+  return `${sessionId}|${file.name}|${file.size}|${file.lastModified}`;
+}
+
+function isMp3(file: { name: string; size: number }): boolean {
+  return /\.mp3$/i.test(file.name) && file.size <= MAX_AUDIO_BYTES;
+}
+
+function formatSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) {
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  }
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
 
 interface ItemsDrawerProps {
   session: AudioReviewSession | null;
@@ -36,7 +72,10 @@ interface ItemsDrawerProps {
   onChanged?: () => void;
 }
 
-/** 批次音频管理抽屉：拖拽批量上传 mp3、试听、修正字段、删除。 */
+/**
+ * 批次音频管理抽屉：拖拽/多选 mp3 后进入受控上传队列，按文件名顺序逐个上传，
+ * 全部结束后统一刷新列表，避免并发上传导致的列表缺失与重复。
+ */
 const ItemsDrawer: React.FC<ItemsDrawerProps> = ({
   session,
   open,
@@ -48,20 +87,43 @@ const ItemsDrawer: React.FC<ItemsDrawerProps> = ({
   const [loading, setLoading] = useState(false);
   const [editItem, setEditItem] = useState<AudioReviewItem | null>(null);
   const [selectedKeys, setSelectedKeys] = useState<React.Key[]>([]);
+  const [tasks, setTasks] = useState<UploadTask[]>([]);
+
+  const tasksRef = useRef<UploadTask[]>([]);
+  const queueRef = useRef<UploadTask[]>([]);
+  const processingRef = useRef(false);
+  const uidRef = useRef(0);
+  const sessionRef = useRef(session);
+
+  useEffect(() => {
+    tasksRef.current = tasks;
+  }, [tasks]);
+
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
 
   const reload = useCallback(async () => {
-    if (!session) {
+    const current = sessionRef.current;
+    if (!current) {
       return;
     }
     setLoading(true);
     try {
-      setDetail(await getAudioReviewSession(session.id));
+      const data = await getAudioReviewSession(current.id);
+      // 上传过程中切换批次时，丢弃过期响应，避免覆盖新批次数据。
+      if (sessionRef.current?.id !== current.id) {
+        return;
+      }
+      setDetail(data);
     } catch (err) {
       message.error(err instanceof Error ? err.message : '加载音频条目失败');
     } finally {
-      setLoading(false);
+      if (sessionRef.current?.id === current.id) {
+        setLoading(false);
+      }
     }
-  }, [session, message]);
+  }, [message]);
 
   useEffect(() => {
     if (open && session) {
@@ -70,41 +132,170 @@ const ItemsDrawer: React.FC<ItemsDrawerProps> = ({
     if (!open) {
       setDetail(null);
       setSelectedKeys([]);
+      queueRef.current = [];
+      tasksRef.current = [];
+      setTasks([]);
     }
   }, [open, session, reload]);
 
-  const beforeUpload: UploadProps['beforeUpload'] = (file) => {
-    if (!/\.mp3$/i.test(file.name)) {
-      message.error(`${file.name}：仅支持 mp3 格式`);
-      return Upload.LIST_IGNORE;
-    }
-    if (file.size > MAX_AUDIO_BYTES) {
-      message.error(`${file.name}：音频不能超过 100MB`);
-      return Upload.LIST_IGNORE;
-    }
-    return true;
-  };
+  const updateTask = useCallback((uid: string, patch: Partial<UploadTask>) => {
+    setTasks((prev) =>
+      prev.map((task) => (task.uid === uid ? { ...task, ...patch } : task)),
+    );
+  }, []);
 
-  const handleUpload: UploadProps['customRequest'] = async ({
-    file,
-    onSuccess,
-    onError,
-  }) => {
-    if (!session) {
+  // pump 按队列顺序逐个上传；任务自带 sessionId，切换批次也不会传错。
+  const pump = useCallback(async () => {
+    if (processingRef.current) {
       return;
     }
+    processingRef.current = true;
+    let uploadedAny = false;
     try {
-      await uploadAudioReviewItem(session.id, file as File);
-      onSuccess?.({});
-      void reload();
-      onChanged?.();
-    } catch (err) {
-      onError?.(err as Error);
-      message.error(
-        `${(file as File).name}：${err instanceof Error ? err.message : '上传失败'}`,
-      );
+      for (;;) {
+        const task = queueRef.current.shift();
+        if (!task) {
+          break;
+        }
+        updateTask(task.uid, { status: 'uploading', error: undefined });
+        try {
+          await uploadAudioReviewItem(task.sessionId, task.file);
+          updateTask(task.uid, { status: 'success' });
+          uploadedAny = true;
+        } catch (err) {
+          updateTask(task.uid, {
+            status: 'error',
+            error: err instanceof Error ? err.message : '上传失败',
+          });
+        }
+      }
+    } finally {
+      processingRef.current = false;
     }
+    // 整批结束后只刷新一次，避免并发 reload 相互覆盖造成「文件缺失」。
+    if (uploadedAny) {
+      await reload();
+      onChanged?.();
+    }
+  }, [reload, onChanged, updateTask]);
+
+  const enqueueFiles = useCallback(
+    (files: File[]) => {
+      if (!session || files.length === 0) {
+        return;
+      }
+      const existing = new Set(
+        tasksRef.current
+          .filter((task) => task.status !== 'error')
+          .map((task) => task.key),
+      );
+      const accepted: UploadTask[] = [];
+      let duplicates = 0;
+      for (const file of files) {
+        const key = fileKey(session.id, file);
+        if (existing.has(key)) {
+          duplicates += 1;
+          continue;
+        }
+        existing.add(key);
+        uidRef.current += 1;
+        accepted.push({
+          uid: `task-${uidRef.current}`,
+          sessionId: session.id,
+          key,
+          file,
+          status: 'pending',
+        });
+      }
+      if (duplicates > 0) {
+        message.warning(`已跳过 ${duplicates} 个重复文件`);
+      }
+      if (accepted.length === 0) {
+        return;
+      }
+      // 入队前按文件名自然排序，保证上传顺序与列表顺序一致。
+      accepted.sort((a, b) => naturalCompare(a.file.name, b.file.name));
+      setTasks((prev) => [...prev, ...accepted]);
+      queueRef.current.push(...accepted);
+      void pump();
+    },
+    [session, message, pump],
+  );
+
+  const handleBeforeUpload: UploadProps['beforeUpload'] = (file, fileList) => {
+    // 选择/拖拽是一个批次：在最后一份文件回调时统一校验、提示并入队。
+    if (file === fileList[fileList.length - 1]) {
+      const rejected = fileList.filter((item) => !isMp3(item));
+      if (rejected.length > 0) {
+        const names = rejected
+          .slice(0, 5)
+          .map((item) => item.name)
+          .join('、');
+        message.error(
+          `仅支持 mp3 格式（≤100MB），已跳过 ${rejected.length} 个文件：${names}${rejected.length > 5 ? ' 等' : ''}`,
+        );
+      }
+      const accepted = fileList.filter((item) => isMp3(item));
+      if (accepted.length > 0) {
+        enqueueFiles(accepted);
+      }
+    }
+    // 阻止 antd 自动上传，由受控队列接管。
+    return Upload.LIST_IGNORE;
   };
+
+  const retryTasks = (list: UploadTask[]) => {
+    if (list.length === 0) {
+      return;
+    }
+    const uids = new Set(list.map((task) => task.uid));
+    setTasks((prev) =>
+      prev.map((task) =>
+        uids.has(task.uid)
+          ? { ...task, status: 'pending', error: undefined }
+          : task,
+      ),
+    );
+    queueRef.current.push(
+      ...list.map((task) => ({ ...task, status: 'pending' as const })),
+    );
+    void pump();
+  };
+
+  const clearTasks = () => {
+    queueRef.current = [];
+    tasksRef.current = [];
+    setTasks([]);
+  };
+
+  const stats = useMemo(() => {
+    const result = { pending: 0, uploading: 0, success: 0, error: 0 };
+    for (const task of tasks) {
+      result[task.status] += 1;
+    }
+    return result;
+  }, [tasks]);
+
+  const failedTasks = useMemo(
+    () => tasks.filter((task) => task.status === 'error'),
+    [tasks],
+  );
+
+  const sortedTasks = useMemo(
+    () =>
+      [...tasks].sort((a, b) => naturalCompare(a.file.name, b.file.name)),
+    [tasks],
+  );
+
+  const tableData = useMemo(() => {
+    const items = detail?.items ?? [];
+    return [...items].sort((a, b) =>
+      naturalCompare(
+        a.original_filename || a.player_name,
+        b.original_filename || b.player_name,
+      ),
+    );
+  }, [detail]);
 
   const handleDelete = async (item: AudioReviewItem) => {
     if (!session) {
@@ -166,7 +357,16 @@ const ItemsDrawer: React.FC<ItemsDrawerProps> = ({
       ),
     },
     { title: '节目名', dataIndex: 'program_name', width: 120, ellipsis: true },
-    { title: '原文件名', dataIndex: 'original_filename', ellipsis: true },
+    {
+      title: '原文件名',
+      dataIndex: 'original_filename',
+      ellipsis: true,
+      render: (_, record) => (
+        <Typography.Text ellipsis style={{ maxWidth: 220 }}>
+          {record.original_filename}
+        </Typography.Text>
+      ),
+    },
     {
       title: '试听',
       dataIndex: 'audio_url',
@@ -202,6 +402,8 @@ const ItemsDrawer: React.FC<ItemsDrawerProps> = ({
     },
   ];
 
+  const uploading = stats.uploading > 0;
+
   return (
     <Drawer
       title={session ? `${session.title} · 音频条目` : '音频条目'}
@@ -218,8 +420,7 @@ const ItemsDrawer: React.FC<ItemsDrawerProps> = ({
         multiple
         accept=".mp3,audio/mpeg"
         showUploadList={false}
-        beforeUpload={beforeUpload}
-        customRequest={handleUpload}
+        beforeUpload={handleBeforeUpload}
       >
         <p className="ant-upload-drag-icon">
           <InboxOutlined />
@@ -230,6 +431,112 @@ const ItemsDrawer: React.FC<ItemsDrawerProps> = ({
           U11-A5-刘子涵-《卜卦》.mp3；不符合格式时会整段作为姓名，可在列表中修正。
         </p>
       </Dragger>
+
+      <Alert
+        type="info"
+        showIcon
+        style={{ marginTop: 12 }}
+        message="仅支持 mp3 格式（单个不超过 100MB）。wav、m4a 等其他格式会提示并拒绝上传。"
+      />
+
+      {tasks.length > 0 && (
+        <div style={{ marginTop: 16 }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 12,
+              flexWrap: 'wrap',
+              marginBottom: 8,
+            }}
+          >
+            <Space size={6} wrap>
+              <Typography.Text strong>共 {tasks.length} 个</Typography.Text>
+              {stats.uploading > 0 && (
+                <Tag color="processing">上传中 {stats.uploading}</Tag>
+              )}
+              {stats.pending > 0 && <Tag>等待 {stats.pending}</Tag>}
+              {stats.success > 0 && (
+                <Tag color="success">成功 {stats.success}</Tag>
+              )}
+              {stats.error > 0 && <Tag color="error">失败 {stats.error}</Tag>}
+            </Space>
+            <Space>
+              <Button
+                size="small"
+                disabled={failedTasks.length === 0}
+                onClick={() => retryTasks(failedTasks)}
+              >
+                重试失败
+              </Button>
+              <Button size="small" disabled={uploading} onClick={clearTasks}>
+                清除列表
+              </Button>
+            </Space>
+          </div>
+          <div
+            style={{
+              maxHeight: 180,
+              overflowY: 'auto',
+              border: '1px solid #f0f0f0',
+              borderRadius: 8,
+              padding: '2px 12px',
+            }}
+          >
+            {sortedTasks.map((task) => (
+              <div
+                key={task.uid}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '6px 0',
+                  borderBottom: '1px solid #fafafa',
+                }}
+              >
+                <Typography.Text
+                  ellipsis
+                  style={{ flex: 1, minWidth: 0 }}
+                  title={task.file.name}
+                >
+                  {task.file.name}
+                </Typography.Text>
+                <Typography.Text
+                  type="secondary"
+                  style={{ fontSize: 12, flex: 'none' }}
+                >
+                  {formatSize(task.file.size)}
+                </Typography.Text>
+                <Tag
+                  color={STATUS_META[task.status].color}
+                  style={{ marginInlineEnd: 0, flex: 'none' }}
+                >
+                  {STATUS_META[task.status].text}
+                </Tag>
+                {task.status === 'error' && (
+                  <Button
+                    type="link"
+                    size="small"
+                    style={{ paddingInline: 0, flex: 'none' }}
+                    onClick={() => retryTasks([task])}
+                  >
+                    重试
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+          {(stats.pending > 0 || uploading) && (
+            <Typography.Text
+              type="secondary"
+              style={{ fontSize: 12, display: 'block', marginTop: 8 }}
+            >
+              正在按文件名顺序逐个上传，全部完成后自动刷新列表。
+            </Typography.Text>
+          )}
+        </div>
+      )}
 
       <div
         style={{
@@ -258,7 +565,7 @@ const ItemsDrawer: React.FC<ItemsDrawerProps> = ({
         size="small"
         loading={loading}
         columns={columns}
-        dataSource={detail?.items ?? []}
+        dataSource={tableData}
         rowSelection={{
           selectedRowKeys: selectedKeys,
           preserveSelectedRowKeys: true,

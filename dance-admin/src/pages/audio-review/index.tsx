@@ -1,5 +1,6 @@
 import { useParams } from '@umijs/max';
 import React, { useEffect, useMemo, useState } from 'react';
+import { naturalCompare } from '@/utils/natural-sort';
 import AudioPlayer from './player';
 import { fetchAudioReview, type AudioReviewEntry } from './service';
 import './style.css';
@@ -68,11 +69,18 @@ const AudioReviewPage: React.FC = () => {
     };
   }, [token]);
 
-  // 关键词过滤：姓名/节目名/原文件名，英文不区分大小写，中文正常匹配
+  // 关键词过滤：姓名/节目名/原文件名；结果按原文件名自然排序（U11-A1 → U11-A2 → U13-B1）
   const filtered = useMemo(() => {
     const kw = keyword.trim().toLowerCase();
-    if (!kw) return entries;
-    return entries.filter((entry) => searchText(entry).includes(kw));
+    const list = kw
+      ? entries.filter((entry) => searchText(entry).includes(kw))
+      : entries;
+    return [...list].sort((a, b) =>
+      naturalCompare(
+        a.original_filename || displayName(a),
+        b.original_filename || displayName(b),
+      ),
+    );
   }, [entries, keyword]);
 
   const backToList = () => {

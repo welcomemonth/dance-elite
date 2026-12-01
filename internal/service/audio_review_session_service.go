@@ -188,6 +188,7 @@ func (s *AudioReviewSessionService) listItems(ctx context.Context, sessionID int
 	if err != nil {
 		return nil, httpx.ErrInternal(err, "加载音频条目失败，请稍后重试")
 	}
+	sortAudioReviewItemsByFilename(rows)
 	items := make([]model.AdminAudioReviewItem, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, toAudioReviewItem(row))

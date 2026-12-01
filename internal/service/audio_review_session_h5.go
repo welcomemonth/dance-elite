@@ -25,6 +25,7 @@ func (s *AudioReviewService) getSession(ctx context.Context, token, keyword stri
 	if err != nil {
 		return nil, false, httpx.ErrInternal(err, "加载审核数据失败，请稍后重试")
 	}
+	sortAudioReviewItemsByFilename(rows)
 	entries := make([]model.AudioReviewEntry, 0, len(rows))
 	for _, row := range rows {
 		entries = append(entries, model.AudioReviewEntry{

@@ -1,4 +1,4 @@
-import { App, Form, Input, InputNumber, Modal } from 'antd';
+import { App, Form, Input, Modal } from 'antd';
 import React, { useEffect, useState } from 'react';
 import { updateAudioReviewItem } from '@/services/youwumeng/audioReview';
 import type { AudioReviewItem } from '@/services/youwumeng/typings';
@@ -16,7 +16,6 @@ interface FormValues {
   entry_no?: string;
   player_name?: string;
   program_name?: string;
-  sort_order?: number;
 }
 
 /** 修正条目字段（文件名解析失败或需要调整展示时使用）。 */
@@ -38,7 +37,6 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
         entry_no: item.entry_no,
         player_name: item.player_name,
         program_name: item.program_name,
-        sort_order: item.sort_order,
       });
     }
   }, [form, item, open]);
@@ -60,7 +58,6 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
         entry_no: values.entry_no ?? '',
         player_name: values.player_name ?? '',
         program_name: values.program_name ?? '',
-        sort_order: values.sort_order ?? 0,
       });
       message.success('已保存');
       onSuccess();
@@ -95,9 +92,9 @@ const EditItemModal: React.FC<EditItemModalProps> = ({
         <Form.Item name="program_name" label="节目名">
           <Input />
         </Form.Item>
-        <Form.Item name="sort_order" label="排序（越小越靠前）">
-          <InputNumber min={0} precision={0} style={{ width: '100%' }} />
-        </Form.Item>
+        <p style={{ margin: 0, fontSize: 12, color: '#999' }}>
+          列表按原文件名自然排序（U11-A1 → U11-A2 → U13-B1）。
+        </p>
       </Form>
     </Modal>
   );
