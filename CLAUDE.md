@@ -7,13 +7,11 @@ This file provides guidance to Claude Code when working with code in this reposi
 **优舞盟（dance-elite）** — 少儿中国舞赛事系统：微信小程序端（报名/支付/资料上传/榜单）、PC 后台管理端、免登录音频审核 H5。
 
 配套设计文档（在 `docs/` 下，改动涉及业务规则时必须先读）：
-- `docs/优舞盟报名功能/API接口设计.md` — 接口规范、错误码、三类端（小程序 `/api/v1`、后台 `/api/v1/admin`、H5 `/h5`）
-- `docs/优舞盟报名功能/数据库表结构设计.md` — ER 关系与设计决策（先读第 0 节）
-- `docs/优舞盟报名功能/优舞盟报名功能.md` — 报名流程与状态机、已确认的关键业务决策
-- `docs/文档与实现差异清单.md` — 文档与代码的差异、待决策项
-- `docs/后续开发计划.md` — 后续开发顺序与验收标准
+- `docs/系统API.md` — 接口规范、错误码、三类端（小程序 `/api/v1`、后台 `/api/v1/admin`、H5 `/h5`）
+- `docs/系统数据库表结构.md` — ER 关系与设计决策（先读第 0 节）
 - `docs/日志规范.md` — 日志字段字典、错误分级、业务事件与脱敏规则（新增日志前必读）
-- `docs/小程序页面/优舞盟小程序页面与功能设计.md`、`docs/后台管理/优舞盟后台管理页面与功能设计.md`
+- `docs/小程序/优舞盟小程序页面与功能设计.md` —
+- `docs/后台/优舞盟后台管理页面与功能设计.md`
 
 ## Tech Stack
 
@@ -47,20 +45,9 @@ go test ./...
 go vet ./...
 gofmt -w .
 
-# Docker 部署（Aliyun）
+# Docker 打包推送（Aliyun）
 bash scripts/build.sh && bash scripts/push-aliyun.sh
-# 生产需先准备 config.yaml（模板 scripts/config.prod.example.yaml）并显式指定
-ELITE_CONFIG_FILE=/etc/dance-elite/config.yaml docker compose -f scripts/docker-compose.yml up -d   # 宿主机 18080 → 容器 8090
 ```
-
-配置分两处，互不混用（无命令行参数）：
-
-- **非敏感运行参数**：viper 读取 `config.yaml`（`CONFIG_FILE` 可指定路径，默认仓库根文件）。字段：`server.port` / `server.public_base_url` / `server.slow_request_ms`、`storage.db_path` / `storage.upload_dir`、`log.level` / `log.format`、`auth.jwt_expire_seconds`、`admin.init_username`、`scheduler.status_tick_seconds` / `order_expire_minutes` / `refund_watchdog_minutes` / `material_cleanup_delay_hours`、`sms.mock`、`lottery.auth_mode`。生产挂载独立 `config.yaml`（镜像不内置）。
-- **密钥与微信账户**：只来自环境变量；本地由 godotenv 读取 `.env`（已存在的环境变量优先），生产由容器注入。始终必需 `JWT_SECRET`、`ID_CARD_HMAC_KEY`、`WECHAT_APPID`、`WECHAT_SECRET`、`ADMIN_INIT_PASSWORD`。微信支付固定公钥验签模式：另需 `WECHAT_MCHID`、`WECHAT_MCH_SERIAL_NO`、`WECHAT_PAY_PUBLIC_KEY_ID`、`WECHAT_PAY_API_V3_KEY`（32 字节）、`WECHAT_PAY_PRIVATE_KEY_FILE`、`WECHAT_PAY_PUBLIC_KEY_FILE`（PEM 只接受文件路径，不接受内联文本）。抽签 H5 公众号网页授权：另需 `WECHAT_MP_APPID`、`WECHAT_MP_SECRET`（公众号，非小程序），生产 `lottery.auth_mode=wechat` 时缺失即启动失败。抽签短信（可选，阿里云）：`SMS_ACCESS_KEY_ID` + `SMS_ACCESS_KEY_SECRET` + `SMS_SIGN_NAME` 三项齐全才启用，`sms.mock=true` 时只打脱敏日志。
-- **`APP_ENV=dev|prod`**（默认 prod）：dev 下支付材料缺失/不可读时自动回退 mock；prod 下同类问题启动即 fail-fast。无 `DEBUG` / `PAY_MOCK` 开关；`log.level=debug` 时 Gin 使用 debug 模式。
-- **派生**：微信支付回调地址 = `server.public_base_url` + `/api/v1/payments/wechat/notify`（退款为 `/refund-notify`），不再单独配置；音频审核与抽签外链同源。`public_base_url` 在 prod 必填，短信里的抽签链接也用它拼接。
-- 抽签数据存 SQLite（`lottery_sessions` / `lottery_groups` / `lottery_players`，迁移 0017），每个赛事一个 session、一个免登录 token；支持「上传 Excel」与「使用已截止赛事的有效报名」两种生成方式。H5 强制公众号网页授权（`snsapi_base` 静默授权，迁移 0021 记录 `drawn_openid` / `drawn_unionid`）：未授权查询/抽签返回 40101，`lottery.auth_mode=open` 仅 dev 可用；需配置公众号网页授权域名与 `MP_verify_*.txt` 根路径校验文件。短信模板 CODE 按赛事在后台「赛事抽签 → 设置」填写（每个赛事单独提审，见 API 文档 7.2.7）；配了 `end_at` 却缺模板或 `public_base_url` 时，抽签定时任务每小时打一条 `lottery.sms_config_missing` 告警。
-- 复制 `.env.example` 为 `.env` 用于本地开发（`.env` 不入库）；`APP_ENV=dev` 配合缺省支付材料即可走 mock。
 
 ## Directory Structure
 
@@ -100,22 +87,6 @@ ELITE_CONFIG_FILE=/etc/dance-elite/config.yaml docker compose -f scripts/docker-
 - 分页：query `page`（默认 1）/ `page_size`（默认 20，最大 100）；响应 `{"list": [], "total": 0, "page": 1, "page_size": 20}`
 - 认证：小程序端与后台均为 `Authorization: Bearer <JWT>`；音频审核 / 抽签 H5 用 URL 内不可枚举 token（重新生成后旧链接立即失效）
 - 后台 JWT payload 含 `admin_id`、`role`（super_admin / admin / cs）
-
-## Data & Domain Rules（以 docs/ 为准，改动前先读）
-
-- **选手唯一标识是系统生成的 `player_no`**（8 位字母数字），证件号不是主键
-- **证件号不可逆哈希存储**（HMAC-SHA256 + 服务端密钥，不存明文），比对时重算哈希
-- 手机号明文存储
-- 积分/奖金规则挂在**赛事（events）**上，不挂赛季
-- 机构归属**报名单（registrations）**，选手不同场次可代表不同机构
-- 组别配置粒度 = 赛事 × 组别 × 舞种（`event_groups`），名额按此粒度
-- **榜单用预计算快照表**（`player_points` / `institution_points`），成绩发布/纠错时重算，小程序端只读快照
-- 资料字段直接挂在报名单上（证件照 png/jpg ≤10MB、音频 mp3 ≤100MB ≤4 分钟、节目名等），无审核流程
-- 音频审核页：每赛事一个免登录 H5，按 `audio_review_token` 访问
-- 舞种仅古典舞（`classical`）和民族民间舞（`folk`）；年龄组 U11/U13/U15 按出生年自动判定
-- 支付：提交报名即创建订单并拉起微信支付；关闭/返回则订单取消消失但留档；小程序端无自助退款，需客服登记 + 管理员后台人工退款
-- 赛事状态按时间线自动流转（进程内单调度器，`scheduler.status_tick_seconds` 默认每 60s，启动先跑一轮）：`reg_end_at` → reg_closed、`start_at` → ongoing、比赛日期（event_date）与 start_at 中较晚一天的次日 00:00 → finished；只前进不回退，未发布赛事不自动发布；待支付订单 `scheduler.order_expire_minutes`（默认 15 分钟）超时（先查单补结账，确认未支付才取消，`cancel_reason=system`）；退款工单 `processing`/`approved` 超过 `scheduler.refund_watchdog_minutes`（默认 10 分钟）无回调时由看门狗查微信退款单（mock 网关下跳过）；赛事 `finished` 超过 `scheduler.material_cleanup_delay_hours`（默认 72h）后由清理任务删除 `uploads/{event_id}/`、媒体路径置 NULL（保留文本与头像），并写 `events.materials_cleaned_at` 保证幂等
-- 一人同一赛事限报 1 个组别、可报多个舞种；不支持批量代报
 
 ## Backend Rules (Go)
 
@@ -157,12 +128,3 @@ ELITE_CONFIG_FILE=/etc/dance-elite/config.yaml docker compose -f scripts/docker-
 - 不做旧 JSON 数据迁移（docs 决策 #10），`data/` 下旧数据仅作历史参考。
 - 不新增与已锁定技术栈重复的主要依赖（不使用 echo/chi、不引入 ORM/查询构建器；数据访问保持 `database/sql` + 手写 SQL）。
 
-## Current State Notes
-
-- v1 榜单（JSON 文件存储、原生 JS 音频页）代码已全部下线（2026-11-10），代码库为全新起点；原 `web/` 目录已删除，音频审核 H5 页以 React 形式落入 `dance-admin/src/pages/audio-review/`（路由 `/audio-review/:token`，数据接口 `GET /h5/audio-review/{token}`）。
-- 赛事抽签（2026-11-23 合并进系统并改为数据库存储）：后台「赛事管理 → 赛事抽签」页（`dance-admin/src/pages/event/lottery/`，路由 `/event/lottery`）支持两种生成方式——上传报名 Excel 解析分组（可不关联赛事，用自定义抽签名称；关联赛事时同一赛事只能一场），或选择一个报名已结束的赛事读取其有效报名自动分组（必须关联赛事）；生成免登录链接，可导出 xlsx（姓名/身份证号/抽签信息/抽签微信标识），并提供「抽签记录」抽屉查看抽签微信与匹配的小程序账号；列表支持停用/启用（`lottery_sessions.disabled`，迁移 0026：停用后 H5 停止查询/抽签、定时任务跳过）与删除（连带分组/选手/结果）。H5 页面在 `dance-admin/src/pages/lottery/`（路由 `/lottery/:token`），接口见 API 文档 7.2/7.3。数据存 `lottery_sessions` / `lottery_groups` / `lottery_players`；证件号只存 HMAC，Excel 来源另存 AES-GCM 密文（导出解密），赛事报名来源仅哈希（导出身份证号标注「报名库无明文」）。H5 强制公众号网页授权（2026-11-25 起 `snsapi_base`，现改为 `snsapi_userinfo`，可读取昵称/头像），抽签记录 `drawn_openid` / `drawn_unionid` / `drawn_nickname` / `drawn_avatar_url`；抽签只填姓名+证件号（多舞种由服务端返回 choose_genre 弹窗选择），查询只填证件号返回全部记录；结果可生成 Canvas 图片长按保存，并按 token 在 localStorage 记住证件号，再次打开提示上次抽签时间。
-- 抽签时间窗口与短信：session 含 `start_at`/`end_at`/`remind_before_minutes`/`sms_*_template`；未到开始时间禁止抽签，截止后未抽选手由 `LotterySweeper`（定时任务）自动分配；截止前提醒、截止后自动分配结果通过阿里云短信通知。实现集中在 `internal/service/lottery_{service,schedule,notify,sweeper,admin,admin_export}.go`、`internal/router/{lottery,admin_lottery}.go`、`internal/store/lottery_store.go` 与 `internal/pkg/sms/`。旧 JSON 抽签数据不做迁移（`data/lottery/` 仅作历史参考）。
-- 独立音频核对批次（迁移 0025，2026-12-01）：线下收集音频、不建赛事时，后台「赛事管理 → 音频核对」页（`dance-admin/src/pages/event/audio-review/`，路由 `/event/audio-review`）新建批次后批量上传 mp3，按 `组别-编号-姓名-节目名.mp3` 解析入库，生成与赛事音频审核同格式的免登录链接。数据存 `audio_review_sessions` / `audio_review_items`，文件在 `uploads/audio-review/{session_id}/`；H5 接口 `GET /h5/audio-review/{token}` 先查批次再回退 `events.audio_review_token`，批次来源额外返回 `original_filename`。实现见 `internal/service/audio_review_session_*.go`、`internal/router/admin_audio_review.go`、`internal/store/audio_review_session_store.go`、`internal/pkg/storage/audio_review.go`。API 见文档 10.8。
-- 现有基础：SQLite 数据层（`store/db.go` WAL 单连接池、`migrate.go` 版本化迁移、`tx.go` 事务）、`pkg/httpx` 统一响应与错误码、`middleware`（RequestID/AccessLog/Recovery）、`server` 优雅关闭。测试基线：`go test ./...` 全绿。
-- 小程序工程模板位于 `miniprogram-ts/`（Annil + TypeScript + MobX）：TypeScript 由微信开发者工具的 `useCompilerPlugins` 编译，`pnpm typecheck` 做类型检查；已含统一请求层、登录态 store、全局注入，以及缓存、分页列表（下拉刷新/上拉加载）、格式化、上传/图片工具与示例页面/组件。后续小程序页面在此基础上新增。
-- 业务代码（model/service/各端 handler）已完成报名/支付/退款/候补/资料/后台查询/榜单全链路：T1–T19、T32、T34、T35 与 T28–T31（S4 榜单模块）均已完成；管理端 22 页主体完成（T22–T27），小程序主链路与排行榜完成（T18–T21、S4-3）。逐项差异见 `docs/文档与实现差异清单.md`，后续顺序见 `docs/后续开发计划.md`。S5（2026-11-24）已完成：媒体归档 zip、赛后媒体清理、公开内容读取、公众号二维码图片上传、订单/候补/催收导出；小程序规则/公众号/公告改读 `/api/v1/contents/{key}`。模型以 `docs/优舞盟报名功能/数据库表结构设计.md` v3 为准；数据访问为 `database/sql` 手写 SQL，不是 GORM。
