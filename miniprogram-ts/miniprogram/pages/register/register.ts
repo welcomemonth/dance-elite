@@ -58,8 +58,8 @@ const rootComponent = RootComponent()({
     noIdModal: false,
     step: 1 as 1 | 2 | 3,
     addOns: [] as AddOnOption[],
-    selectedAddOnIds: [] as string[],
-    detailAddOnId: "",
+    selectedAddOnIds: [] as number[],
+    detailAddOnId: 0,
   },
   computed: {
     eventTitle(): string {
@@ -168,7 +168,7 @@ const rootComponent = RootComponent()({
     },
     async loadAddOns(): Promise<void> {
       try {
-        const addOns = await listAddOns(this.data.eventId);
+        const addOns = await listAddOns();
         this.setData({ addOns });
       } catch {
         // 增值项目为演示数据，加载失败不阻塞报名主流程。
@@ -265,8 +265,8 @@ const rootComponent = RootComponent()({
       this.setData({ step: this.data.step === 3 ? 2 : 1 });
     },
     onAddOnToggle(event: WechatMiniprogram.TouchEvent) {
-      const id = String(event.currentTarget.dataset.id ?? "");
-      if (!id) {
+      const id = Number(event.currentTarget.dataset.id);
+      if (!Number.isFinite(id) || id <= 0) {
         return;
       }
       const selected = this.data.selectedAddOnIds;
@@ -277,11 +277,11 @@ const rootComponent = RootComponent()({
       });
     },
     onAddOnDetailTap(event: WechatMiniprogram.TouchEvent) {
-      const id = String(event.currentTarget.dataset.id ?? "");
-      if (!id) {
+      const id = Number(event.currentTarget.dataset.id);
+      if (!Number.isFinite(id) || id <= 0) {
         return;
       }
-      this.setData({ detailAddOnId: this.data.detailAddOnId === id ? "" : id });
+      this.setData({ detailAddOnId: this.data.detailAddOnId === id ? 0 : id });
     },
     onAddAthleteTap() {
       wx.showModal({

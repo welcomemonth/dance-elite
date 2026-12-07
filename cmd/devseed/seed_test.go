@@ -48,6 +48,7 @@ func TestRunSeed(t *testing.T) {
 		"institution_points": summary.InstitutionPoints,
 		"qualifications":     summary.Qualifications,
 		"prizes":             summary.Prizes,
+		"add_ons":            summary.AddOns,
 	} {
 		if got == 0 {
 			t.Errorf("%s count = 0, want > 0", name)

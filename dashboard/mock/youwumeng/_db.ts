@@ -679,3 +679,39 @@ export const trend = Array.from({ length: 30 }, (_, i) => {
   const registrations = 3 + ((i * 7919) % 17);
   return { date, registrations, revenue: registrations * (i % 4 === 0 ? 128000 : 98000) };
 });
+
+// ---------- 增值服务 ----------
+
+export interface MockAddOn {
+  id: number;
+  name: string;
+  price: number;
+  summary: string;
+  detail: string;
+  enabled: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export const addOns: MockAddOn[] = [
+  {
+    id: 1, name: '赛事摄影', price: 29900, summary: '专业摄影师全程跟拍',
+    detail: '包含舞台高清照片不少于 15 张，赛事结束后 7 个工作日内发送电子版。',
+    enabled: true, created_at: T('2026-01-05T10:00:00'), updated_at: T('2026-01-05T10:00:00'),
+  },
+  {
+    id: 2, name: '舞台化妆', price: 39900, summary: '赛前专业舞台妆造',
+    detail: '包含基础舞台妆、发型整理与赛前补妆，请提前 90 分钟到达指定化妆区。',
+    enabled: true, created_at: T('2026-01-05T10:00:00'), updated_at: T('2026-01-05T10:00:00'),
+  },
+  {
+    id: 3, name: '单机位演出视频', price: 19900, summary: '完整记录本次展演',
+    detail: '提供单机位横屏高清成片，保留完整上下场画面，赛事结束后 7 个工作日内交付。',
+    enabled: true, created_at: T('2026-01-05T10:00:00'), updated_at: T('2026-01-05T10:00:00'),
+  },
+  {
+    id: 4, name: '精修彩排花絮', price: 49900, summary: '彩排 + 后台花絮精剪',
+    detail: '含彩排片段与后台花絮精剪短片，本季度暂停售卖，后续开放。',
+    enabled: false, created_at: T('2026-01-05T10:00:00'), updated_at: T('2026-02-01T10:00:00'),
+  },
+];

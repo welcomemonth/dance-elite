@@ -89,8 +89,8 @@ export function historyOptionsOf(list: RegistrationListItem[]): HistoryOption[] 
 
 export function addOnViewsOf(
   addOns: AddOnOption[],
-  selectedIds: string[],
-  detailAddOnId: string,
+  selectedIds: number[],
+  detailAddOnId: number,
 ): AddOnView[] {
   return addOns.map((item) => ({
     ...item,
@@ -100,6 +100,6 @@ export function addOnViewsOf(
   }));
 }
 
-export function selectedAddOnsOf(addOns: AddOnOption[], selectedIds: string[]): AddOnOption[] {
+export function selectedAddOnsOf(addOns: AddOnOption[], selectedIds: number[]): AddOnOption[] {
   return addOns.filter((item) => selectedIds.includes(item.id));
 }

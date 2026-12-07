@@ -561,6 +561,29 @@ export interface LogEntry {
   created_at: string;
 }
 
+// ---------- 增值服务 ----------
+
+/** 增值服务目录项（全站统一，不关联赛事；price 单位为分，按每位选手计） */
+export interface AddOnService {
+  id: number;
+  name: string;
+  price: number;
+  summary: string;
+  detail: string;
+  enabled: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+/** 创建/编辑增值服务请求体 */
+export interface AddOnInput {
+  name: string;
+  price: number;
+  summary?: string;
+  detail?: string;
+  enabled?: boolean;
+}
+
 // ---------- 榜单中心（*待定*：API 文档尚未覆盖，前后端以本契约为准） ----------
 
 export type SeasonStatus = 'upcoming' | 'active' | 'archived';

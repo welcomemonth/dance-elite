@@ -108,10 +108,10 @@ export interface SubmitRegistrationPayload {
   dance_type: DanceType;
   idempotency_key: string;
   /**
-   * 增值项目 ID（规划字段，见 docs/系统API.md 3.7「增值项目」）。
-   * 后端接口上线前由 api/addons.ts 的 mock 选项填充，当前服务端会忽略该字段。
+   * 增值服务 ID（见 docs/系统API.md 3.7「增值服务」）。
+   * 服务端已上线独立目录接口；报名计价对接前会忽略该字段。
    */
-  add_on_ids?: string[];
+  add_on_ids?: number[];
 }
 
 /** 提交报名响应（API 文档 3.1）。 */
@@ -400,13 +400,13 @@ export interface ContentEntry {
 
 /** 增值项目（规划接口 GET /api/v1/events/{event_id}/add-ons，API 文档 3.7）。 */
 export interface AddOnOption {
-  id: string;
+  id: number;
   name: string;
   /** 单位：分，按每位展演选手计 */
   price: number;
   summary: string;
   detail: string;
-  /** 是否可购买（规划字段，mock 数据默认视为可购买） */
+  /** 是否可购买（服务端只返回启用项，默认视为可购买） */
   enabled?: boolean;
 }
 

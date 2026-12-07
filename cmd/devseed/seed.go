@@ -20,6 +20,7 @@ type seedSummary struct {
 	InstitutionPoints int
 	Qualifications    int
 	Prizes            int
+	AddOns            int
 	AdminLogs         int
 }
 
@@ -155,6 +156,11 @@ func seedAll(ctx context.Context, tx *sql.Tx, now time.Time) (*seedSummary, erro
 		return nil, err
 	}
 
+	addOnCount, err := seedAddOnServices(ctx, tx)
+	if err != nil {
+		return nil, err
+	}
+
 	adminLogCount, err := seedAdminLogs(ctx, tx, events)
 	if err != nil {
 		return nil, err
@@ -170,6 +176,7 @@ func seedAll(ctx context.Context, tx *sql.Tx, now time.Time) (*seedSummary, erro
 		InstitutionPoints: ranking.InstitutionPoints,
 		Qualifications:    ranking.Qualifications,
 		Prizes:            ranking.Prizes,
+		AddOns:            addOnCount,
 		AdminLogs:         adminLogCount,
 	}, nil
 }
@@ -190,6 +197,7 @@ func printSummary(s *seedSummary) {
 	fmt.Printf("  机构积分快照: %d\n", s.InstitutionPoints)
 	fmt.Printf("  总决赛资格: %d\n", s.Qualifications)
 	fmt.Printf("  奖金明细: %d\n", s.Prizes)
+	fmt.Printf("  增值服务: %d\n", s.AddOns)
 	fmt.Printf("  操作日志: %d\n", s.AdminLogs)
 	fmt.Println()
 	fmt.Println("提示：报名进度是直接写入 event_groups.taken 的模拟占位，未创建报名单/订单；")

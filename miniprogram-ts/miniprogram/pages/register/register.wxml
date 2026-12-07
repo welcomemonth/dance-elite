@@ -165,7 +165,7 @@
           <text class="addon-total__amount">+ {{addOnTotalText}}</text>
         </view>
         <view class="addon-billing-note">
-          增值项目接口尚在规划中（见 API 文档 3.7），当前为演示数据，暂不计入本次支付金额。
+          增值服务为全站统一目录；报名计价对接中，暂不计入本次支付金额。
         </view>
       </view>
     </view>

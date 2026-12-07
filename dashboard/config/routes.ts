@@ -69,6 +69,7 @@ export default [
       { path: '/operation', redirect: '/operation/waitlist' },
       { path: '/operation/waitlist', name: '候补管理', component: './waitlist/list' },
       { path: '/operation/materials', name: '资料催收', component: './materials/list' },
+      { path: '/operation/add-ons', name: '增值服务', component: './operation/add-ons' },
     ],
   },
   {

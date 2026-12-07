@@ -89,6 +89,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 	rankingAdminService := service.NewRankingAdminService(stores)
 	prizeService := service.NewPrizeService(stores)
 	publicRankingService := service.NewPublicRankingService(stores)
+	addOnService := service.NewAddOnService(stores)
 	materialCollectionService := service.NewMaterialCollectionService(stores)
 	materialArchiveService := service.NewMaterialArchiveService(stores, fileStore)
 	dashboardService := service.NewDashboardService(stores)
@@ -165,6 +166,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 		Rankings:            rankingAdminService,
 		Prizes:              prizeService,
 		PublicRanking:       publicRankingService,
+		AddOns:              addOnService,
 		MaterialMissing:     materialCollectionService,
 		MaterialArchive:     materialArchiveService,
 		Dashboard:           dashboardService,

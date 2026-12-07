@@ -118,6 +118,10 @@ var schemaColumns = map[string][]string{
 		"award", "amount", "status", "granted_at", "grantee_note",
 		"created_at", "updated_at",
 	},
+	"add_on_services": {
+		"id", "name", "price", "summary", "detail", "enabled",
+		"created_at", "updated_at",
+	},
 }
 
 // TestSchemaMatchesDesignDoc 迁移后的表与列必须与《数据库表结构设计》一致。

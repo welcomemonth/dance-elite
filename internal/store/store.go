@@ -36,6 +36,7 @@ type Store struct {
 	Points           *PointsStore
 	Qualifications   *QualificationStore
 	Prizes           *PrizeStore
+	AddOns           *AddOnStore
 }
 
 // New 构造数据访问层聚合根。
@@ -64,6 +65,7 @@ func New(db *DB) *Store {
 		Points:           NewPointsStore(db),
 		Qualifications:   NewQualificationStore(db),
 		Prizes:           NewPrizeStore(db),
+		AddOns:           NewAddOnStore(db),
 	}
 }
 

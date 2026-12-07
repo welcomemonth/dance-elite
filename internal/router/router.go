@@ -57,6 +57,7 @@ type Deps struct {
 	Rankings            *service.RankingAdminService
 	Prizes              *service.PrizeService
 	PublicRanking       *service.PublicRankingService
+	AddOns              *service.AddOnService
 	Tokens              *token.Signer
 
 	// UploadDir 是上传文件物理根目录（配置 storage.upload_dir）。非空时把
@@ -151,6 +152,11 @@ func New(deps Deps) *gin.Engine {
 		registerPublicContentRoutes(api, deps.Contents)
 	}
 
+	// 小程序增值服务（免鉴权）：全站统一目录，只返回启用项。
+	if deps.AddOns != nil {
+		registerPublicAddOnRoutes(api, deps.AddOns)
+	}
+
 	// 后台端认证（T5）
 	registerAdminAuthRoutes(api, deps.AdminAuth, deps.Tokens)
 
@@ -219,6 +225,10 @@ func New(deps Deps) *gin.Engine {
 		// 后台榜单中心（T28/T29/T31）。
 		if deps.Scores != nil && deps.Rankings != nil && deps.Prizes != nil {
 			registerAdminRankingRoutes(admin, deps.Scores, deps.Rankings, deps.Prizes)
+		}
+		// 后台增值服务目录（全站统一，不关联赛事）。
+		if deps.AddOns != nil {
+			registerAdminAddOnRoutes(admin, deps.AddOns)
 		}
 	}
 
