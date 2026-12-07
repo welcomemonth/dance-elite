@@ -36,6 +36,9 @@ Do not upgrade major versions or add new major dependencies without explicit app
 # Run (dev)
 go run ./cmd/dance-elite
 
+# 生成 dev 全量测试数据（仅 APP_ENV=dev；每次清空业务数据，保留管理员/用户/settings）
+go run ./cmd/devseed
+
 # Build frontend (pnpm build 自动同步到 internal/web/dist；本地开发用 pnpm dev 可跳过)
 cd dance-admin && pnpm build
 
