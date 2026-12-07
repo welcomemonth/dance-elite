@@ -49,7 +49,7 @@
         <text>{{birthRanges}} 年出生</text>
       </view>
 
-      <view class="group-section" wx:for="{{groupSections}}" wx:key="level">
+      <!-- <view class="group-section" wx:for="{{groupSections}}" wx:key="level">
         <view class="group-section__head">
           <view class="group-section__level">{{item.level}}</view>
           <view class="group-section__range">{{item.birthRange}}</view>
@@ -83,7 +83,7 @@
             <view class="group-row__bar" style="width: {{group.percent}}%;"></view>
           </view>
         </view>
-      </view>
+      </view> -->
     </view>
 
     <view class="detail-section">

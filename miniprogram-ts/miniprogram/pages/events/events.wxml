@@ -55,7 +55,7 @@
       bindchange="onStatusChange"
     >
       <view class="filter-picker__inner">
-        <text class="filter-picker__text">{{statusLabelText}}</text>
+        <text class="filter-picker__text">{{statusLabels[statusIndex]}}</text>
         <image class="filter-picker__icon" src="/assets/icons/chevron.svg" />
       </view>
     </picker>

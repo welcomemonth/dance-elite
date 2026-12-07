@@ -4,7 +4,7 @@
 
 .ranking-hero {
   padding: 40rpx 40rpx 44rpx;
-  background: #6656d9;
+  background: #5423e7;
   color: #ffffff;
 }
 
