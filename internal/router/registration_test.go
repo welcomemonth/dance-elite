@@ -76,6 +76,7 @@ func submitBody(idCard, danceType, key string) string {
 		"player_name": "王小舞",
 		"id_card_no": %q,
 		"institution": "小天鹅舞蹈工作室",
+		"contact_phone": "13800138000",
 		"dance_type": %q,
 		"idempotency_key": %q
 	}`, idCard, danceType, key)

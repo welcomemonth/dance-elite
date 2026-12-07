@@ -87,6 +87,39 @@
               <view class="app-field__hint">
                 身份证号仅用于年龄与重复报名校验，服务端加密存储；组别由系统自动判定。
               </view>
+              <view wx:if="{{idCardError}}" class="app-field__hint app-field__hint--error">
+                {{idCardError}}
+              </view>
+            </view>
+
+            <view class="app-field">
+              <view class="app-field__label">联系电话<text class="app-field__required">*</text></view>
+              <view wx:if="{{useBoundPhone}}" class="phone-bound">
+                <text class="phone-bound__text">微信手机号 {{boundPhoneMasked}}</text>
+                <text class="phone-bound__action" bind:tap="onEditPhone">手动填写</text>
+              </view>
+              <block wx:else>
+                <view class="phone-row">
+                  <input
+                    class="app-field__input"
+                    type="number"
+                    maxlength="11"
+                    value="{{contactPhone}}"
+                    placeholder="请输入 11 位手机号"
+                    bindinput="onPhoneInput"
+                  />
+                  <button
+                    class="phone-auth-btn"
+                    open-type="getPhoneNumber"
+                    bindgetphonenumber="onGetPhoneNumber"
+                  >
+                    获取微信手机号
+                  </button>
+                </view>
+                <view class="app-field__hint">
+                  用于赛事通知与紧急联系；也可授权微信手机号自动填写。
+                </view>
+              </block>
             </view>
 
             <view class="register-group {{groupInfo ? 'register-group--matched' : ''}}">
@@ -182,6 +215,7 @@
             <view>
               <view class="confirm-card__name">1. {{playerName}}</view>
               <view class="confirm-card__meta">{{groupShortText}} · {{danceTypeLabel}}</view>
+              <view class="confirm-card__meta">联系电话：{{phoneText}}</view>
             </view>
             <text class="confirm-card__amount">{{feeText}}</text>
           </view>

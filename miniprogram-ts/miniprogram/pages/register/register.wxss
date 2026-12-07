@@ -528,3 +528,60 @@
   gap: 16rpx;
   margin-top: 32rpx;
 }
+
+.app-field__hint--error {
+  color: #b00020;
+}
+
+.phone-row {
+  display: flex;
+  align-items: stretch;
+  gap: 16rpx;
+}
+
+.phone-row .app-field__input {
+  flex: 1;
+  min-width: 0;
+}
+
+.phone-auth-btn {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0 20rpx;
+  height: 96rpx;
+  border: 2rpx solid #121217;
+  border-radius: 0;
+  background: #ffc233;
+  color: #121217;
+  font-size: 22rpx;
+  font-weight: 700;
+  line-height: 92rpx;
+  white-space: nowrap;
+}
+
+.phone-auth-btn::after {
+  border: none;
+}
+
+.phone-bound {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  height: 96rpx;
+  padding: 0 24rpx;
+  border: 2rpx solid #121217;
+  background: #f4f0ff;
+}
+
+.phone-bound__text {
+  font-size: 28rpx;
+}
+
+.phone-bound__action {
+  color: #5423e7;
+  font-size: 24rpx;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4rpx;
+}

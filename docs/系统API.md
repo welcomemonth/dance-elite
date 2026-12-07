@@ -386,6 +386,7 @@ curl "https://api.example.com/api/v1/events/12"
 | player_name | string | 是 | 选手姓名（≤30 字） | `"张小雨"` |
 | id_card_no | string | 是 | 大陆身份证号（**仅本次传输使用明文，服务端立即哈希，不落明文、不进日志**） | `"3101...1234"` |
 | institution | string | 否 | 机构名称 | `"小天鹅舞蹈工作室"` |
+| contact_phone | string | 否 | 11 位手机号；未传时回退用户已绑定的微信手机号，两者都没有 → 40001 | `"13800138000"` |
 | dance_type | string | 是 | 舞种：`classical` / `folk` | `"classical"` |
 | idempotency_key | string | 是 | 幂等键：客户端生成的 UUID，重试时复用；服务端按 `UNIQUE(user_id, idempotency_key)` 判重，命中返回首次创建的订单 | `"9f2c..."` |
 
@@ -399,6 +400,7 @@ curl -X POST https://api.example.com/api/v1/events/12/registrations \
     "player_name": "张小雨",
     "id_card_no": "310115201405123456",
     "institution": "小天鹅舞蹈工作室",
+    "contact_phone": "13800138000",
     "dance_type": "classical",
     "idempotency_key": "9f2c8a7e-1b3d-4e5f-9a0b-1234567890ab"
   }'
@@ -434,6 +436,7 @@ curl -X POST https://api.example.com/api/v1/events/12/registrations \
 
 | code | 说明 | 前端处理 |
 |---|---|---|
+| 40001 | 参数错误：姓名空、手机号格式非法或缺失（且用户未绑定微信手机号）、幂等键非法 | 停留表单页提示 |
 | 41001 | 身份证号不合法 | 停留表单页提示 |
 | 41002 | 不符合年龄要求（附匹配到的组别区间） | 提示后返回赛事列表 |
 | 41003 | 该赛事已报名其他级别组别（一人一组别） | 提示可新增其他舞种 |
@@ -448,6 +451,7 @@ curl -X POST https://api.example.com/api/v1/events/12/registrations \
 
 **注意事项**
 
+- **联系电话**：请求可显式传 `contact_phone`；未传时服务端回退 `users.phone`（小程序 `getPhoneNumber` 授权绑定）。两者都没有时返回 40001，报名单落库后 `registrations.contact_phone` 即为本次填写的号码。
 - **幂等**：`idempotency_key` + 服务端唯一索引 `UNIQUE(user_id, idempotency_key)`，重复提交返回首次创建的订单；网络重试安全。判重永久生效（强于早期"5 分钟内"的表述）；若订单已结束（已支付/已取消），同键再提交返回 40901，客户端应换新幂等键重新发起报名。
 - **支付参数拆分（T9 落地口径）**：本接口只创建报名单 + 订单，响应中 `pay_params` 由支付预下单接口 `POST /api/v1/orders/{order_id}/prepay`（T10）换取，小程序拿到后再拉起微信支付。组别 `level` 由服务端按身份证出生年份判定回填，请求体不携带。
 - **并发抢名额**：名额校验与写单在同一事务内完成（`taken < quota` 原子条件 UPDATE），SQLite 单写入者天然串行，仅一人成功。

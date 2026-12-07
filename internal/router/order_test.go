@@ -183,6 +183,7 @@ func submitViaService(t *testing.T, db *store.DB, userID, eventID int64, danceTy
 		PlayerName:     "王小舞",
 		IDCardNo:       routerValidIDCard,
 		Institution:    "小天鹅舞蹈工作室",
+		ContactPhone:   "13800138000",
 		DanceType:      danceType,
 		IdempotencyKey: key,
 	})

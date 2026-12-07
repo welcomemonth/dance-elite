@@ -77,7 +77,7 @@ func TestMaterialUpdate_NoopKeepsSnapshot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("noop Update: %v", err)
 	}
-	if resp.MaterialStatus.Completed != 0 || len(resp.MaterialStatus.Missing) != 8 {
+	if resp.MaterialStatus.Completed != 1 || len(resp.MaterialStatus.Missing) != 7 {
 		t.Fatalf("material_status = %+v", resp.MaterialStatus)
 	}
 	if resp.Materials.UpdatedAt != nil {
@@ -138,7 +138,7 @@ func TestMaterialUpdate_PhotoAndAvatar(t *testing.T) {
 		`SELECT COUNT(1) FROM registrations WHERE id = ? AND photo_path IS NOT NULL`, regID).Scan(&photoPresent); err != nil {
 		t.Fatalf("count photo: %v", err)
 	}
-	if photoPresent != 1 || resp.MaterialStatus.Completed != 1 {
+	if photoPresent != 1 || resp.MaterialStatus.Completed != 2 {
 		t.Fatalf("photo present = %d, completed = %d", photoPresent, resp.MaterialStatus.Completed)
 	}
 }

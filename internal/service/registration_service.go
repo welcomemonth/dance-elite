@@ -75,6 +75,11 @@ func (s *RegistrationService) Submit(ctx context.Context, userID, eventID int64,
 	if v := strings.TrimSpace(req.Institution); v != "" {
 		institution = &v
 	}
+	// 联系电话：请求优先；未提供时回退用户绑定的微信手机号（小程序授权过则无需手填）。
+	contactPhone, err := s.resolveContactPhone(ctx, userID, req.ContactPhone)
+	if err != nil {
+		return nil, err
+	}
 
 	// 2. 赛事可见性 + 报名期（40401/41006）。draft/unpublished/offline 按不可见处理（同 T7）。
 	event, err := s.stores.Events.Get(ctx, eventID)
@@ -224,13 +229,14 @@ func (s *RegistrationService) Submit(ctx context.Context, userID, eventID int64,
 
 		// 5f. 创建报名单 + 订单。任何一步失败整事务回滚（taken 由回滚自动回退）。
 		regID, err := s.stores.Registrations.CreateTx(ctx, tx, store.RegistrationParams{
-			EventID:     eventID,
-			GroupID:     target.ID,
-			PlayerID:    player.ID,
-			UserID:      userID,
-			DanceType:   req.DanceType,
-			Institution: institution,
-			Status:      model.RegistrationStatusPendingPayment,
+			EventID:      eventID,
+			GroupID:      target.ID,
+			PlayerID:     player.ID,
+			UserID:       userID,
+			DanceType:    req.DanceType,
+			Institution:  institution,
+			ContactPhone: contactPhone,
+			Status:       model.RegistrationStatusPendingPayment,
 		})
 		if store.IsUniqueViolation(err) {
 			// 并发下另一事务已先落同报名单元（唯一索引兜底，正常已被 5d 拦截）。
@@ -270,6 +276,31 @@ func (s *RegistrationService) Submit(ctx context.Context, userID, eventID int64,
 		)
 	}
 	return resp, nil
+}
+
+// resolveContactPhone 解析报名联系电话：优先使用请求值；未提供时回退用户
+// 绑定的微信手机号（小程序授权后无需手填）。两者都没有时拒绝报名（40001）。
+func (s *RegistrationService) resolveContactPhone(ctx context.Context, userID int64, raw string) (*string, error) {
+	phone := strings.TrimSpace(raw)
+	if phone != "" {
+		if !phonePattern.MatchString(phone) {
+			return nil, httpx.ErrBadRequest("联系电话格式不正确（11 位手机号）")
+		}
+		return &phone, nil
+	}
+
+	user, err := s.stores.Users.Get(ctx, userID)
+	if errors.Is(err, store.ErrNotFound) {
+		return nil, httpx.ErrUnauthorized("用户不存在或登录已过期")
+	}
+	if err != nil {
+		return nil, httpx.ErrInternal(err, "查询用户手机号失败，请稍后重试")
+	}
+	if user.Phone == nil || strings.TrimSpace(*user.Phone) == "" {
+		return nil, httpx.ErrBadRequest("请填写联系电话，或授权微信手机号")
+	}
+	bound := strings.TrimSpace(*user.Phone)
+	return &bound, nil
 }
 
 // submitResponse 组装提交报名响应（API 文档 3.1，不含 pay_params）。

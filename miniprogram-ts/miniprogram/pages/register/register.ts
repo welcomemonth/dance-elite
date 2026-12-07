@@ -19,7 +19,7 @@ import {
   formatEventDeadline,
   formatEventFee,
 } from "../../utils/event";
-import { groupForEvent, type IdentityGroup } from "../../utils/identity";
+import { groupForEvent, validateIdCard, type IdentityGroup } from "../../utils/identity";
 import { createIdempotencyKey } from "../../utils/id";
 import { payRegistration, PaymentError } from "../../utils/payment";
 import { clearPendingOrder, savePendingOrder } from "../../utils/pending-order";
@@ -36,7 +36,7 @@ import {
   type HistoryOption,
 } from "./register_view";
 
-const ID_CARD_PATTERN = /^\d{17}[\dXx]$/;
+const PHONE_PATTERN = /^1[3-9][0-9]{9}$/;
 
 const rootComponent = RootComponent()({
   isPage: true,
@@ -50,6 +50,9 @@ const rootComponent = RootComponent()({
     playerName: "",
     idCardNo: "",
     institution: "",
+    contactPhone: "",
+    useBoundPhone: !!userStore.profile?.phone,
+    boundPhoneMasked: userStore.profile?.phone ?? "",
     danceType: "classical" as DanceType,
     submitting: false,
     submitKey: "",
@@ -81,6 +84,16 @@ const rootComponent = RootComponent()({
     },
     groupText(): string {
       return groupTextOf(this.data.groupInfo, this.data.idCardNo);
+    },
+    idCardError(): string {
+      const value = this.data.idCardNo.trim().toUpperCase();
+      if (value.length !== 18) {
+        return "";
+      }
+      return validateIdCard(value) ?? "";
+    },
+    phoneText(): string {
+      return this.data.useBoundPhone ? this.data.boundPhoneMasked : this.data.contactPhone;
     },
     groupShortText(): string {
       const info = this.data.groupInfo;
@@ -153,6 +166,16 @@ const rootComponent = RootComponent()({
       void this.loadContext();
       void this.loadAddOns();
     },
+    onShow() {
+      // 用户可能在「我的」页刚刚授权/换绑手机号，回到本页时同步授权号。
+      const phone = userStore.profile?.phone;
+      if (phone && phone !== this.data.boundPhoneMasked) {
+        this.setData({
+          boundPhoneMasked: phone,
+          useBoundPhone: this.data.useBoundPhone || !this.data.contactPhone,
+        });
+      }
+    },
   },
   methods: {
     async loadEvent(): Promise<void> {
@@ -176,7 +199,13 @@ const rootComponent = RootComponent()({
     },
     async loadContext(): Promise<void> {
       try {
-        await userStore.ensureLogin();
+        const user = await userStore.ensureLogin();
+        if (user.phone) {
+          this.setData({
+            boundPhoneMasked: user.phone,
+            useBoundPhone: this.data.useBoundPhone || !this.data.contactPhone,
+          });
+        }
         const list = await listAllRegistrations();
         const registered = list
           .filter(
@@ -214,6 +243,30 @@ const rootComponent = RootComponent()({
     },
     onInstitutionInput(event: WechatMiniprogram.Input) {
       this.setData({ institution: event.detail.value });
+    },
+    onPhoneInput(event: WechatMiniprogram.Input) {
+      this.setData({
+        contactPhone: event.detail.value.replace(/\D/g, "").slice(0, 11),
+        useBoundPhone: false,
+      });
+    },
+    onEditPhone() {
+      this.setData({ useBoundPhone: false });
+    },
+    async onGetPhoneNumber(event: WechatMiniprogram.CustomEvent): Promise<void> {
+      const detail = event.detail as { code?: string };
+      if (!detail.code) {
+        this.showToast("未获取到手机号授权，可手动填写");
+        return;
+      }
+      try {
+        await userStore.ensureLogin();
+        const phone = await userStore.bindPhone(detail.code);
+        this.setData({ useBoundPhone: true, boundPhoneMasked: phone, contactPhone: "" });
+        this.showToast("已使用微信手机号", "success");
+      } catch (error) {
+        this.showError(error);
+      }
     },
     onDanceTap(event: WechatMiniprogram.TouchEvent) {
       const value = String(event.currentTarget.dataset.value ?? "") as DanceType;
@@ -292,6 +345,17 @@ const rootComponent = RootComponent()({
         confirmText: "我知道了",
       });
     },
+    /** 校验联系电话：已授权微信手机号可直接使用，否则必须是合法的 11 位手机号。 */
+    validateContactPhone(): boolean {
+      if (this.data.useBoundPhone && this.data.boundPhoneMasked) {
+        return true;
+      }
+      if (!PHONE_PATTERN.test(this.data.contactPhone.trim())) {
+        this.showToast("请填写正确的 11 位联系电话");
+        return false;
+      }
+      return true;
+    },
     /** 校验当前选手信息；通过返回 true。名额已满时直接进入候补流程。 */
     validateAthlete(): boolean {
       const event = this.data.event;
@@ -308,8 +372,12 @@ const rootComponent = RootComponent()({
         this.setData({ noIdModal: true });
         return false;
       }
-      if (!ID_CARD_PATTERN.test(idCardNo)) {
-        this.showToast("身份证号不正确，请检查后重试");
+      const idCardError = validateIdCard(idCardNo);
+      if (idCardError) {
+        this.showToast(idCardError);
+        return false;
+      }
+      if (!this.validateContactPhone()) {
         return false;
       }
       const info = groupForEvent(event, idCardNo);
@@ -377,6 +445,10 @@ const rootComponent = RootComponent()({
           player_name: playerName,
           id_card_no: idCardNo,
           institution: institution || undefined,
+          // 已授权微信手机号时交给服务端回退使用；手填时提交用户输入。
+          contact_phone: this.data.useBoundPhone
+            ? undefined
+            : this.data.contactPhone.trim(),
           dance_type: this.data.danceType,
           idempotency_key: submitKey,
           // 规划字段：增值项目接口上线后由服务端计费；当前后端忽略。

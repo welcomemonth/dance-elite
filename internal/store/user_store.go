@@ -123,6 +123,19 @@ func (s *UserStore) UpsertLogin(ctx context.Context, tx *sql.Tx, p LoginParams) 
 	return user, created, nil
 }
 
+// Get 按 id 查询用户。不存在返回 ErrNotFound。
+func (s *UserStore) Get(ctx context.Context, id int64) (*model.User, error) {
+	user, err := scanUser(s.db.sql.QueryRowContext(ctx,
+		`SELECT `+userColumns+` FROM users WHERE id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("query user %d: %w", id, err)
+	}
+	return user, nil
+}
+
 // UpdatePhone 在事务内覆盖用户绑定手机号（明文存储）。
 func (s *UserStore) UpdatePhone(ctx context.Context, tx *sql.Tx, userID int64, phone string) error {
 	res, err := tx.ExecContext(ctx, `UPDATE users SET phone = ? WHERE id = ?`, phone, userID)

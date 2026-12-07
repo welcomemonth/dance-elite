@@ -133,9 +133,16 @@ func submitReq(idCard, danceType, key string) model.SubmitRegistrationRequest {
 		PlayerName:     "王小舞",
 		IDCardNo:       idCard,
 		Institution:    "小天鹅舞蹈工作室",
+		ContactPhone:   "13800138000",
 		DanceType:      danceType,
 		IdempotencyKey: key,
 	}
+}
+
+// withPhone 返回替换联系电话后的请求副本。
+func withPhone(req model.SubmitRegistrationRequest, phone string) model.SubmitRegistrationRequest {
+	req.ContactPhone = phone
+	return req
 }
 
 // groupTaken 读取报名单元的 taken 计数（对账断言用）。
@@ -285,11 +292,40 @@ func TestSubmit_ParamErrors(t *testing.T) {
 		{"身份证非法", submitReq("123", model.DanceTypeClassical, "key-param-0003"), httpx.CodeInvalidIDNumber},
 		{"幂等键过短", submitReq(validIDCardMale2016, model.DanceTypeClassical, "short"), httpx.CodeBadRequest},
 		{"幂等键含空白", submitReq(validIDCardMale2016, model.DanceTypeClassical, "key with space"), httpx.CodeBadRequest},
+		{"联系电话非法", withPhone(submitReq(validIDCardMale2016, model.DanceTypeClassical, "key-param-0004"), "123"), httpx.CodeBadRequest},
+		{"联系电话缺失且未绑定", withPhone(submitReq(validIDCardMale2016, model.DanceTypeClassical, "key-param-0005"), ""), httpx.CodeBadRequest},
 	}
 	for _, tc := range cases {
 		if _, err := f.regSvc.Submit(ctx, userID, eventID, tc.req); err == nil || bizCode(t, err) != tc.want {
 			t.Fatalf("%s: err = %v, want code %d", tc.name, err, tc.want)
 		}
+	}
+}
+
+func TestSubmit_ContactPhoneFallback(t *testing.T) {
+	f := newRegFixture(t)
+	ctx := context.Background()
+	eventID := mustCreateRegisteringEvent(t, f, "联系电话回退赛事", defaultRegGroups)
+	userID := mustInsertRegUser(t, f.db, "o-phone-fallback")
+
+	// 用户已绑定微信手机号：请求不传 contact_phone 时回退使用绑定号。
+	if _, err := f.db.SQL().ExecContext(ctx,
+		`UPDATE users SET phone = ? WHERE id = ?`, "13900139000", userID); err != nil {
+		t.Fatalf("bind phone: %v", err)
+	}
+	req := withPhone(submitReq(validIDCardMale2016, model.DanceTypeClassical, "key-phone-fallback"), "")
+	resp, err := f.regSvc.Submit(ctx, userID, eventID, req)
+	if err != nil {
+		t.Fatalf("Submit: %v", err)
+	}
+	var contactPhone *string
+	if err := f.db.SQL().QueryRowContext(ctx,
+		`SELECT contact_phone FROM registrations WHERE id = ?`, resp.RegistrationID).
+		Scan(&contactPhone); err != nil {
+		t.Fatalf("query contact_phone: %v", err)
+	}
+	if contactPhone == nil || *contactPhone != "13900139000" {
+		t.Fatalf("contact_phone = %v, want bound phone", contactPhone)
 	}
 }
 

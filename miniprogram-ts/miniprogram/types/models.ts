@@ -105,6 +105,8 @@ export interface SubmitRegistrationPayload {
   player_name: string;
   id_card_no: string;
   institution?: string;
+  /** 联系电话；未传时服务端回退用户已绑定的微信手机号。 */
+  contact_phone?: string;
   dance_type: DanceType;
   idempotency_key: string;
   /**

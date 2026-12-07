@@ -91,6 +91,7 @@ type SubmitRegistrationRequest struct {
 	PlayerName     string `json:"player_name" binding:"required,max=30"`
 	IDCardNo       string `json:"id_card_no" binding:"required"`
 	Institution    string `json:"institution" binding:"omitempty,max=50"`
+	ContactPhone   string `json:"contact_phone" binding:"omitempty"`
 	DanceType      string `json:"dance_type" binding:"required"`
 	IdempotencyKey string `json:"idempotency_key" binding:"required"`
 }
