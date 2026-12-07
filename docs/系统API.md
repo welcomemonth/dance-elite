@@ -930,6 +930,62 @@ curl "https://api.example.com/api/v1/orders?page=1&page_size=20" \
 
 ---
 
+### 3.7 增值项目（规划，未实现）
+
+> 状态：**规划中**。小程序报名流程的「增值项目」步骤当前使用本地 mock（`miniprogram-ts/miniprogram/api/addons.ts`），接口上线后前端替换请求即可，页面无需改动。增值项目暂不计入微信支付金额。
+
+**接口概述**
+
+| 项 | 内容 |
+|---|---|
+| 接口名称 | 赛事增值项目列表 |
+| 功能说明 | 返回赛事可加购的增值服务（赛事摄影 / 舞台化妆 / 演出视频等），报价按每位展演选手计算 |
+| 请求方法 + URL | `GET /api/v1/events/{event_id}/add-ons` |
+| 鉴权 | 否 |
+
+**响应参数**
+
+| 参数名 | 类型 | 说明 |
+|---|---|---|
+| list[].id | string | 增值项目 ID，如 `photo` / `makeup` / `video` |
+| list[].name | string | 展示名称 |
+| list[].price | int | 单价（分），按每位选手计 |
+| list[].summary | string | 一行摘要 |
+| list[].detail | string | 详细说明 |
+| list[].enabled | bool | 是否可购买 |
+
+```json
+{
+  "code": 0, "message": "success",
+  "data": {
+    "list": [
+      {
+        "id": "photo", "name": "赛事摄影", "price": 29900,
+        "summary": "专业摄影师全程跟拍",
+        "detail": "包含舞台高清照片不少于 15 张，赛事结束后 7 个工作日内发送电子版。",
+        "enabled": true
+      }
+    ]
+  }
+}
+```
+
+**报名请求扩展（规划）**
+
+`POST /api/v1/events/{event_id}/registrations` 请求体新增可选字段：
+
+| 参数名 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| add_on_ids | string[] | 否 | 选中的增值项目 ID；服务端校验项目存在且可购买后计入订单金额 |
+
+**落地要求**
+
+- 服务端需为每个增值项目建立快照（ID / 名称 / 单价），订单与报名单保留购买快照，后续调价不影响历史订单。
+- 支付金额 = 报名费 + Σ(增值项目单价 × 报名人数)；支付回调、退款、取消订单需同步处理增值项目金额。
+- 上线前 `add_on_ids` 请求字段会被忽略，小程序端 UI 标注「演示数据，暂不计入支付」。
+
+---
+
 ## 4. 资料模块
 
 ### 4.1 更新资料文本项

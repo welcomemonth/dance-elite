@@ -60,6 +60,11 @@
         <view wx:if="{{waitlistCount > 0}}" class="menu-row__badge">{{waitlistCount}}</view>
         <image class="menu-row__arrow" src="/assets/icons/chevron.svg" />
       </view>
+      <view class="menu-row" data-target="lottery" bind:tap="onMenuTap">
+        <image class="menu-row__icon" src="/assets/icons/ticket.svg" />
+        <text class="menu-row__label">我的抽签</text>
+        <image class="menu-row__arrow" src="/assets/icons/chevron.svg" />
+      </view>
     </view>
 
     <view class="mine-kicker mine-body__kicker">其他</view>

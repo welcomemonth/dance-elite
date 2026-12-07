@@ -107,6 +107,11 @@ export interface SubmitRegistrationPayload {
   institution?: string;
   dance_type: DanceType;
   idempotency_key: string;
+  /**
+   * 增值项目 ID（规划字段，见 docs/系统API.md 3.7「增值项目」）。
+   * 后端接口上线前由 api/addons.ts 的 mock 选项填充，当前服务端会忽略该字段。
+   */
+  add_on_ids?: string[];
 }
 
 /** 提交报名响应（API 文档 3.1）。 */
@@ -391,4 +396,41 @@ export interface ContentEntry {
   key: ContentKey;
   value: ContentValue;
   updated_at: string;
+}
+
+/** 增值项目（规划接口 GET /api/v1/events/{event_id}/add-ons，API 文档 3.7）。 */
+export interface AddOnOption {
+  id: string;
+  name: string;
+  /** 单位：分，按每位展演选手计 */
+  price: number;
+  summary: string;
+  detail: string;
+  /** 是否可购买（规划字段，mock 数据默认视为可购买） */
+  enabled?: boolean;
+}
+
+/** 抽签场次（规划接口 GET /api/v1/lotteries/mine，UI 文档 4.7）。 */
+export interface LotterySession {
+  session_id: number;
+  title: string;
+  event_id: number | null;
+  start_at: string | null;
+  end_at: string | null;
+  status: "not_started" | "ongoing" | "ended";
+  entries: LotteryEntry[];
+}
+
+/** 抽签记录（抽签场次 × 选手 × 舞种）。 */
+export interface LotteryEntry {
+  entry_id: number;
+  name: string;
+  genre: DanceType;
+  age_group: GroupLevel;
+  program: string | null;
+  institution: string | null;
+  slot: { letter: string; no: number } | null;
+  drawn_at: string | null;
+  auto_drawn: boolean;
+  drawn: boolean;
 }

@@ -1,747 +1,88 @@
-# Design Language: Payments, tax & subscriptions for software companies • Lemon Squeezy
+# 优舞盟小程序设计语言
 
-> Extracted from `https://lemonsqueezy.com` on May 28, 2026
-> 1224 elements analyzed
+> 来源：`mini-template`（figma-make-app）前端视觉规范 + 现有 `miniprogram-ts` 组件样式。
+> 适用于小程序端（WXSS / WXML），后台管理端与 H5 沿用 Ant Design Pro 体系。
 
-This document describes the complete design language of the website. It is structured for AI/LLM consumption — use it to faithfully recreate the visual design in any framework.
+## 色彩
 
-## Color Palette
-
-### Neutral Colors
-
-| Hex | HSL | Usage Count |
-|-----|-----|-------------|
-| `#000000` | hsl(0, 0%, 0%) | 2430 |
-| `#121217` | hsl(240, 12%, 8%) | 14 |
-| `#6c6c89` | hsl(240, 12%, 48%) | 4 |
-
-### Text Colors
-
-Text color palette: `#000000`, `#121217`, `#6c6c89`
-
-### Full Color Inventory
-
-| Hex | Contexts | Count |
-|-----|----------|-------|
-| `#000000` | text, border | 2430 |
-| `#121217` | text, border | 14 |
-| `#6c6c89` | text, border | 4 |
-
-## Typography
-
-### Font Families
-
-- **Times** — used for all (1224 elements)
-
-### Type Scale
-
-| Size (px) | Size (rem) | Weight | Line Height | Letter Spacing | Used On |
-|-----------|------------|--------|-------------|----------------|---------|
-| 32px | 2rem | 700 | normal | normal | h1 |
-| 24px | 1.5rem | 700 | normal | normal | h2 |
-| 18.72px | 1.17rem | 700 | normal | normal | h3 |
-| 16px | 1rem | 400 | normal | normal | html, head, meta, link |
-
-### Heading Scale
-
-```css
-h1 { font-size: 32px; font-weight: 700; line-height: normal; }
-h2 { font-size: 24px; font-weight: 700; line-height: normal; }
-h3 { font-size: 18.72px; font-weight: 700; line-height: normal; }
-```
-
-### Body Text
-
-```css
-body { font-size: 16px; font-weight: 400; line-height: normal; }
-```
-
-### Font Weights in Use
-
-`400` (1144x), `700` (80x)
-
-## Spacing
-
-**Base unit:** 4px
-
-| Token | Value | Rem |
-|-------|-------|-----|
-| spacing-8 | 8px | 0.5rem |
-| spacing-16 | 16px | 1rem |
-| spacing-40 | 40px | 2.5rem |
-
-## CSS Custom Properties
-
-### Colors
-
-```css
---ls-color-yellow: #ffc233;
---ls-color-yellow-lighter: #ffd266;
---bullet-point-color: #6c6c89;
-```
-
-### Other
-
-```css
---ls-purple: #5423e7;
-```
-
-### Semantic
-
-```css
-success: [object Object];
-warning: [object Object];
-error: [object Object];
-info: [object Object];
-```
-
-## Breakpoints
-
-| Name | Value | Type |
-|------|-------|------|
-| 390px | 390px | max-width |
-| sm | 479px | max-width |
-| sm | 480px | max-width |
-| md | 768px | max-width |
-| lg | 990px | max-width |
-| lg | 991px | max-width |
-| xl | 1280px | max-width |
-
-## Transitions & Animations
-
-### Common Transitions
-
-```css
-transition: all;
-```
-
-## Component Patterns
-
-Detected UI component patterns and their most common styles:
-
-### Buttons (16 instances)
-
-```css
-.button {
-  color: rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-  padding-top: 0px;
-  padding-right: 0px;
-  border-radius: 0px;
-}
-```
-
-### Cards (95 instances)
-
-```css
-.card {
-  border-radius: 0px;
-  padding-top: 0px;
-  padding-right: 0px;
-}
-```
-
-### Links (113 instances)
-
-```css
-.link {
-  color: rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-}
-```
-
-### Navigation (193 instances)
-
-```css
-.navigatio {
-  color: rgb(0, 0, 0);
-  padding-top: 0px;
-  padding-bottom: 0px;
-  padding-left: 0px;
-  padding-right: 0px;
-  position: static;
-}
-```
-
-### Footer (91 instances)
-
-```css
-.foote {
-  color: rgb(0, 0, 0);
-  padding-top: 0px;
-  padding-bottom: 0px;
-  font-size: 16px;
-}
-```
-
-### Modals (7 instances)
-
-```css
-.modal {
-  border-radius: 0px;
-  padding-top: 0px;
-  padding-right: 0px;
-}
-```
-
-### Dropdowns (48 instances)
-
-```css
-.dropdown {
-  border-radius: 0px;
-  border-color: rgb(0, 0, 0);
-  padding-top: 0px;
-}
-```
-
-### Tabs (20 instances)
-
-```css
-.tab {
-  color: rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-  padding-top: 0px;
-  padding-right: 0px;
-  border-color: rgb(0, 0, 0);
-  border-radius: 0px;
-}
-```
-
-### Switches (2 instances)
-
-```css
-.switche {
-  border-radius: 0px;
-  border-color: rgb(0, 0, 0);
-}
-```
-
-## Component Clusters
-
-Reusable component instances grouped by DOM structure and style similarity:
-
-### Button — 6 instances, 1 variant
-
-**Variant 1** (6 instances)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Button — 1 instance, 1 variant
-
-**Variant 1** (1 instance)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Button — 2 instances, 1 variant
-
-**Variant 1** (2 instances)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Button — 1 instance, 1 variant
-
-**Variant 1** (1 instance)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Button — 8 instances, 1 variant
-
-**Variant 1** (8 instances)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Button — 1 instance, 1 variant
-
-**Variant 1** (1 instance)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Button — 7 instances, 1 variant
-
-**Variant 1** (7 instances)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Button — 7 instances, 1 variant
-
-**Variant 1** (7 instances)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Button — 12 instances, 1 variant
-
-**Variant 1** (12 instances)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Card — 1 instance, 1 variant
-
-**Variant 1** (1 instance)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Card — 4 instances, 1 variant
-
-**Variant 1** (4 instances)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Card — 11 instances, 1 variant
-
-**Variant 1** (11 instances)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Link — 18 instances, 1 variant
-
-**Variant 1** (18 instances)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Card — 18 instances, 1 variant
-
-**Variant 1** (18 instances)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Card — 18 instances, 1 variant
-
-**Variant 1** (18 instances)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Button — 9 instances, 1 variant
-
-**Variant 1** (9 instances)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Card — 1 instance, 1 variant
-
-**Variant 1** (1 instance)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Card — 6 instances, 1 variant
-
-**Variant 1** (6 instances)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Card — 6 instances, 1 variant
-
-**Variant 1** (6 instances)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Card — 6 instances, 1 variant
-
-**Variant 1** (6 instances)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Button — 2 instances, 1 variant
-
-**Variant 1** (2 instances)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Button — 4 instances, 1 variant
-
-**Variant 1** (4 instances)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Button — 1 instance, 1 variant
-
-**Variant 1** (1 instance)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-### Button — 5 instances, 1 variant
-
-**Variant 1** (5 instances)
-
-```css
-  background: rgba(0, 0, 0, 0);
-  color: rgb(0, 0, 0);
-  padding: 0px 0px 0px 0px;
-  border-radius: 0px;
-  border: 0px none rgb(0, 0, 0);
-  font-size: 16px;
-  font-weight: 400;
-```
-
-## Layout System
-
-**0 grid containers** and **0 flex containers** detected.
-
-## Accessibility (WCAG 2.1)
-
-**Overall Score: 100%** — 0 passing, 0 failing color pairs
-
-## Design System Score
-
-**Overall: 90/100 (Grade: A)**
-
-| Category | Score |
-|----------|-------|
-| Color Discipline | 85/100 |
-| Typography Consistency | 100/100 |
-| Spacing System | 100/100 |
-| Shadow Consistency | 85/100 |
-| Border Radius Consistency | 100/100 |
-| Accessibility | 100/100 |
-| CSS Tokenization | 50/100 |
-
-**Strengths:** Tight, disciplined color palette, Consistent typography system, Well-defined spacing scale, Clean elevation system, Consistent border radii, Strong accessibility compliance
-
-**Issues:**
-- No clear primary brand color detected
-- 8 !important rules — prefer specificity over overrides
-- 82% of CSS is unused — consider purging
-- 12 duplicate CSS declarations
-
-## SVG Icons
-
-**3 unique SVG icons** detected. Dominant style: **filled**.
-
-| Size Class | Count |
-|------------|-------|
-| xs | 2 |
-| md | 1 |
-
-**Icon colors:** `currentColor`
-
-## Image Style Patterns
-
-| Pattern | Count | Key Styles |
-|---------|-------|------------|
-| thumbnail | 3 | objectFit: fill, borderRadius: 0px, shape: square |
-
-**Aspect ratios:** 1:1 (2x), 8.44:1 (1x)
-
-## Component Anatomy
-
-### card — 71 instances
-
-**Slots:** heading
-
-### button — 66 instances
-
-**Slots:** label
-**Variants:** primary · secondary
-**Sizes:** small
-
-| variant | count | sample label |
+| Token | 值 | 用途 |
 |---|---|---|
-| primary | 29 | Get started for free |
-| default | 27 | Read more |
-| secondary | 10 | Download |
+| `--color-yellow` | `#ffc233` | 主按钮、Hero、状态强调、选中态 |
+| `--color-yellow-soft` | `#fff4d6` | 提示块、选中卡片、信息条背景 |
+| `--color-purple` | `#5423e7` | 链接、选中文字、二级强调、榜单 Hero |
+| `--color-bg` | `#f4f1e8` | 页面底色 |
+| `--color-card` | `#fffdf8` | 卡片 / 页面内容底 |
+| `--color-ink` | `#121217` | 正文、边框 |
+| `--color-muted` | `#6c6c89` | 辅助文字、占位 |
+| `--color-white` | `#ffffff` | 卡片、反白文字 |
+| `#6656d9` | — | 排行榜 Hero 专属紫色 |
+| `#eadfff` | — | 头像底色 |
+| `#d9f99d` | — | 成功 / 资料已齐 |
 
-### link — 18 instances
+## 字体与字号
 
-**Variants:** link
+- 字体栈：`-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif`
+- 页面正文：`28rpx / 1.6`
+- Hero 大标题：`52–64rpx`，字重 700，行高 1.15–1.2
+- 区块标题：`42–44rpx`，字重 700
+- 卡片标题：`30–34rpx`，字重 700
+- 辅助文字：`22–24rpx`，颜色 `#6c6c89`
+- Kicker（英文小标题）：`20rpx`，字重 700，字距 `4rpx`，颜色 `#6c6c89`
 
-| variant | count | sample label |
-|---|---|---|
-| link | 10 | e/1
-Accept online payments
+## 形状与边框
 
-Don't worry  |
-| default | 8 | M/1
-Email marketing made easy
+- 全部直角：`border-radius: 0`
+- 主边框：`2rpx solid #121217`
+- 浅分隔线：`2rpx solid rgba(18, 18, 23, 0.1–0.15)`
+- 无阴影；强调块用实色或左侧粗线（`6–8rpx`）表达层级
 
-Combining |
+## 组件规范
 
-## Brand Voice
+### 按钮
 
-**Tone:** neutral · **Pronoun:** we→you · **Headings:** Sentence case (balanced)
+| 类型 | 样式 |
+|---|---|
+| Primary | 黄底 `#ffc233` + 黑边 + 黑字，高度 `96rpx` |
+| Secondary | 白底 + `rgba(18,18,23,.25)` 边框 + 黑字 |
+| Dark | 黑底白字（用于信息条 / 特殊 CTA） |
+| Disabled | `opacity: .4`，保留边框 |
 
-### Top CTA Verbs
+- 固定底栏：`position: fixed; bottom: 0;` + `env(safe-area-inset-bottom)` 内边距
+- 主流程按钮成对出现时：次要操作占 30%，主操作占 70%
 
-- **get** (15)
-- **read** (13)
-- **download** (5)
-- **r** (5)
-- **e** (4)
-- **explore** (4)
-- **m** (3)
-- **book** (2)
+### Tag / 状态
 
-### Button Copy Patterns
+- 默认：白底黑边，`22rpx` 加粗
+- Yellow：黄底（选中 / 报名中）
+- Purple：紫底白字（抽签中 / 重点）
+- Muted：无边框浅灰底（关闭 / 已结束）
+- Success：`#d9f99d` 底（资料已齐）
 
-- "get started for free" (8×)
-- "read the case study" (8×)
-- "explore the api" (4×)
-- "read the docs" (4×)
-- "download" (4×)
-- "get on the list" (4×)
-- "get started" (3×)
-- "book a product tour →" (2×)
-- "read more" (1×)
-- "sign in
-get started" (1×)
+### 卡片
 
-### Sample Headings
+- 白底 + 浅边框；卡片头部与内容之间用浅分隔线
+- 列表卡片统一 `margin-bottom: 24rpx`
+- 信息行使用 flex 两端对齐，label 用 muted，value 加粗
 
-> Payments, tax & subscriptions for software companies
-> trusted by thousands of companies globally
-> Lemon Squeezy is the all-in-one platform for running your SaaS business. Payments, subscriptions, global tax compliance, fraud prevention, multi-currency support, failed payment recovery, PayPal integration and more. We make running your software business easy peasy.
-> Global tax compliance
-> Borderless SaaS payments
-> Payments, tax & subscriptions for software companies
-> trusted by thousands of companies globally
-> Lemon Squeezy is the all-in-one platform for running your SaaS business. Payments, subscriptions, global tax compliance, fraud prevention, multi-currency support, failed payment recovery, PayPal integration and more. We make running your software business easy peasy.
-> Global tax compliance
-> Borderless SaaS payments
+### 表单
 
-## Page Intent
+- 输入框：`96rpx` 高，白底，`2rpx` 黑边，聚焦 / 选中背景 `#fff4d6`
+- 标签：`28rpx` 加粗，必填星号用紫色
+- 提示文案：`22rpx`，`#6c6c89`，行高 1.5
 
-**Type:** `landing` (confidence 0.31)
-**Description:** Sell digital products and SaaS software the easy peasy way with Lemon Squeezy. As your merchant of record, we handle the tax compliance burden so you can focus on more revenue and less headache.
+## 布局
 
-Alternates: blog-post (0.35)
+- 页面左右留白：`40rpx`
+- 区块垂直间距：`32–48rpx`
+- Tab 页底部预留：`calc(200rpx + env(safe-area-inset-bottom))`
+- 二级页固定底栏预留：`calc(190rpx + env(safe-area-inset-bottom))`
 
-## Section Roles
+## 导航
 
-Reading order (top→bottom): nav → nav → nav → nav → nav → pricing-table → cta → content → content → testimonials → testimonials → content → pricing-table → testimonials → content → content → testimonial → testimonial → content → testimonials → pricing-table → content → content → cta → pricing
+- 自定义 `nav-bar`：状态栏高度 + 胶囊避让；二级页展示返回
+- 四个 Tab 等宽：排行榜 / 报名 / 抽签 / 我的；选中紫色 `#5423e7`，未选中 `#6c6c89`
+- Tab 页使用 `switchTab`；二级页使用 `navigateTo`，不显示 Tab 栏
 
-| # | Role | Heading | Confidence |
-|---|------|---------|------------|
-| 0 | nav | — | 0.9 |
-| 1 | nav | — | 0.9 |
-| 2 | nav | — | 0.9 |
-| 3 | nav | — | 0.9 |
-| 4 | nav | — | 0.9 |
-| 5 | pricing-table | Payments, tax & subscriptions for software companies | 0.9 |
-| 6 | cta | Payments, tax & subscriptions for software companies | 0.75 |
-| 7 | content | trusted by thousands of companies globally | 0.3 |
-| 8 | content | Lemon Squeezy is the all-in-one platform for running your SaaS business. Payment | 0.3 |
-| 9 | testimonials | Global tax compliance | 0.4 |
-| 10 | testimonials | Create the perfect buying experience for your customers | 0.4 |
-| 11 | content | — | 0.3 |
-| 12 | pricing-table | Accept online payments | 0.9 |
-| 13 | testimonials | Grow your business with integrated marketing tools | 0.4 |
-| 14 | content | — | 0.3 |
-| 15 | content | — | 0.3 |
-| 16 | testimonial | Email marketing made easy | 0.8 |
-| 17 | testimonial | Understand your business and customers | 0.8 |
-| 18 | content | — | 0.3 |
-| 19 | testimonials | Understand your revenue | 0.4 |
+## 参考模板
 
-## Material Language
-
-**Label:** `flat` (confidence 0.55)
-
-| Metric | Value |
-|--------|-------|
-| Avg saturation | 0.143 |
-| Shadow profile | none |
-| Avg shadow blur | 0px |
-| Max radius | 0px |
-| backdrop-filter in use | no |
-| Gradients | 0 |
-
-## Imagery Style
-
-**Label:** `flat-illustration` (confidence 0.55)
-**Counts:** total 3, svg 3, icon 2, screenshot-like 0, photo-like 0
-**Dominant aspect:** square-ish
-**Radius profile on images:** square
-
-## Quick Start
-
-To recreate this design in a new project:
-
-1. **Install fonts:** Add `Times` from Google Fonts or your font provider
-2. **Import CSS variables:** Copy `variables.css` into your project
-3. **Tailwind users:** Use the generated `tailwind.config.js` to extend your theme
-4. **Design tokens:** Import `design-tokens.json` for tooling integration
+`mini-template/src/app/(frontend)/ui/dance-app.tsx` 与 `styles.css` 是视觉与页面结构的基准；小程序端在 WXSS 中以 rpx 复刻其中 Tailwind 表达。

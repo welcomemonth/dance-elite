@@ -1,12 +1,14 @@
 const TAB_PATHS = [
-  "/pages/events/events",
   "/pages/ranking/ranking",
+  "/pages/events/events",
+  "/pages/lottery/lottery",
   "/pages/mine/mine",
 ] as const;
 
 Component({
   data: {
     selected: 0,
+    lotteryBadge: false,
   },
   pageLifetimes: {
     show() {
@@ -27,6 +29,11 @@ Component({
         return;
       }
       this.setData({ selected: index });
+    },
+    setLotteryBadge(show: boolean) {
+      if (this.data.lotteryBadge !== show) {
+        this.setData({ lotteryBadge: show });
+      }
     },
     onTap(event: WechatMiniprogram.TouchEvent) {
       const index = Number(event.currentTarget.dataset.index ?? 0);

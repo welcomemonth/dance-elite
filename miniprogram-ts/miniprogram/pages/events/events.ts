@@ -22,6 +22,29 @@ const list = new PagedListController<EventItem, { status?: EventStatus }>({
 
 let unsubscribe: (() => void) | null = null;
 
+interface FilterOption {
+  label: string;
+  value: string;
+}
+
+function buildYearOptions(events: EventItem[]): FilterOption[] {
+  const years = Array.from(
+    new Set(
+      events
+        .map((item) => (item.event_date ? item.event_date.slice(0, 4) : ""))
+        .filter((year) => /^\d{4}$/.test(year)),
+    ),
+  ).sort((a, b) => b.localeCompare(a));
+  return [{ label: "时间", value: "all" }, ...years.map((year) => ({ label: `${year}年`, value: year }))];
+}
+
+function buildCityOptions(events: EventItem[]): FilterOption[] {
+  const cities = Array.from(
+    new Set(events.map((item) => (item.city ?? "").trim()).filter(Boolean)),
+  ).sort((a, b) => a.localeCompare(b, "zh-CN"));
+  return [{ label: "全国", value: "all" }, ...cities.map((city) => ({ label: city, value: city }))];
+}
+
 function pickState(state: PagedListState<EventItem>) {
   return {
     list: state.list,
@@ -30,6 +53,8 @@ function pickState(state: PagedListState<EventItem>) {
     refreshing: state.refreshing,
     finished: state.finished,
     listError: state.error,
+    yearOptions: buildYearOptions(state.list),
+    cityOptions: buildCityOptions(state.list),
   };
 }
 
@@ -43,16 +68,75 @@ const rootComponent = RootComponent()({
     finished: false,
     listError: null as string | null,
     activeStatus: "" as "" | EventStatus,
-    filters: EVENT_STATUS_OPTIONS,
+    activeYear: "all",
+    activeCity: "all",
+    yearOptions: [{ label: "时间", value: "all" }] as FilterOption[],
+    cityOptions: [{ label: "全国", value: "all" }] as FilterOption[],
+    statusOptions: EVENT_STATUS_OPTIONS.map((item) => ({
+      label: item.label,
+      value: item.value || "all",
+    })) as FilterOption[],
     announcement: "",
   },
   computed: {
     rows(): EventCardView[] {
       const allFilter = this.data.activeStatus === "";
-      return this.data.list.map((item, index) => eventCardView(item, index, allFilter));
+      const year = this.data.activeYear;
+      const city = this.data.activeCity;
+      return this.data.list
+        .filter(
+          (item) =>
+            (year === "all" || (item.event_date?.slice(0, 4) ?? "") === year) &&
+            (city === "all" || (item.city ?? "") === city),
+        )
+        .map((item, index) => eventCardView(item, index, allFilter));
+    },
+    yearLabels(): string[] {
+      return this.data.yearOptions.map((item) => item.label);
+    },
+    cityLabels(): string[] {
+      return this.data.cityOptions.map((item) => item.label);
+    },
+    statusLabels(): string[] {
+      return this.data.statusOptions.map((item) => item.label);
+    },
+    yearIndex(): number {
+      const index = this.data.yearOptions.findIndex((item) => item.value === this.data.activeYear);
+      return index >= 0 ? index : 0;
+    },
+    yearLabelText(): string {
+      const option = this.data.yearOptions.find((item) => item.value === this.data.activeYear);
+      return option?.label ?? "时间";
+    },
+    cityIndex(): number {
+      const index = this.data.cityOptions.findIndex((item) => item.value === this.data.activeCity);
+      return index >= 0 ? index : 0;
+    },
+    cityLabelText(): string {
+      const option = this.data.cityOptions.find((item) => item.value === this.data.activeCity);
+      return option?.label ?? "全国";
+    },
+    statusIndex(): number {
+      const active = this.data.activeStatus || "all";
+      const index = this.data.statusOptions.findIndex((item) => item.value === active);
+      return index >= 0 ? index : 0;
+    },
+    statusLabelText(): string {
+      const active = this.data.activeStatus || "all";
+      const option = this.data.statusOptions.find((item) => item.value === active);
+      return option?.label ?? "全部";
     },
     isEmpty(): boolean {
-      return !this.data.loading && !this.data.refreshing && this.data.list.length === 0;
+      if (this.data.loading || this.data.refreshing) {
+        return false;
+      }
+      const year = this.data.activeYear;
+      const city = this.data.activeCity;
+      return !this.data.list.some(
+        (item) =>
+          (year === "all" || (item.event_date?.slice(0, 4) ?? "") === year) &&
+          (city === "all" || (item.city ?? "") === city),
+      );
     },
   },
   pageLifetimes: {
@@ -62,7 +146,7 @@ const rootComponent = RootComponent()({
       });
     },
     onShow() {
-      syncTabBar(this, 0);
+      syncTabBar(this, 1);
       // 落地页兜底静默登录后再拉列表，确保“已报名”角标与报名状态一致；
       // 登录失败也继续匿名加载，不阻塞赛事浏览。
       void userStore
@@ -121,8 +205,24 @@ const rootComponent = RootComponent()({
         // 公告接口不可用时保持不展示。
       }
     },
-    onFilterTap(event: WechatMiniprogram.TouchEvent) {
-      const value = String(event.currentTarget.dataset.value ?? "") as "" | EventStatus;
+    onYearChange(event: WechatMiniprogram.PickerChange) {
+      const option = this.data.yearOptions[Number(event.detail.value ?? 0)];
+      if (option) {
+        this.setData({ activeYear: option.value });
+      }
+    },
+    onCityChange(event: WechatMiniprogram.PickerChange) {
+      const option = this.data.cityOptions[Number(event.detail.value ?? 0)];
+      if (option) {
+        this.setData({ activeCity: option.value });
+      }
+    },
+    onStatusChange(event: WechatMiniprogram.PickerChange) {
+      const option = this.data.statusOptions[Number(event.detail.value ?? 0)];
+      if (!option) {
+        return;
+      }
+      const value = (option.value === "all" ? "" : option.value) as "" | EventStatus;
       if (value === this.data.activeStatus) {
         return;
       }

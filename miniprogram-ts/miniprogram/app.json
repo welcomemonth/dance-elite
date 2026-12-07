@@ -1,12 +1,14 @@
 {
   "pages": [
-    "pages/events/events",
     "pages/ranking/ranking",
-    "pages/dancer/dancer",
+    "pages/events/events",
+    "pages/lottery/lottery",
     "pages/mine/mine",
+    "pages/dancer/dancer",
     "pages/event-detail/event-detail",
     "pages/register/register",
     "pages/register-success/register-success",
+    "pages/lottery-draw/lottery-draw",
     "pages/waitlist/waitlist",
     "pages/waitlist-success/waitlist-success",
     "pages/registrations/registrations",
@@ -33,12 +35,16 @@
     "borderStyle": "black",
     "list": [
       {
-        "pagePath": "pages/events/events",
-        "text": "赛事列表"
-      },
-      {
         "pagePath": "pages/ranking/ranking",
         "text": "排行榜"
+      },
+      {
+        "pagePath": "pages/events/events",
+        "text": "报名"
+      },
+      {
+        "pagePath": "pages/lottery/lottery",
+        "text": "抽签"
       },
       {
         "pagePath": "pages/mine/mine",

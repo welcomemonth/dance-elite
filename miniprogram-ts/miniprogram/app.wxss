@@ -10,9 +10,10 @@ page {
 
   background: var(--color-bg);
   color: var(--color-ink);
-  font-family: "Times New Roman", "Noto Serif SC", "Songti SC", serif;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
   font-size: 28rpx;
   line-height: 1.6;
+  letter-spacing: -0.01em;
 }
 
 view,
@@ -112,6 +113,17 @@ button.app-btn {
 }
 
 .app-btn--primary {
+  background: var(--color-yellow);
+  color: var(--color-ink);
+}
+
+.app-btn--secondary {
+  border-color: rgba(18, 18, 23, 0.25);
+  background: var(--color-white);
+  color: var(--color-ink);
+}
+
+.app-btn--dark {
   background: var(--color-ink);
   color: var(--color-white);
 }

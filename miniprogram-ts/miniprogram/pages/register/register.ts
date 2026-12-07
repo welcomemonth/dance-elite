@@ -1,5 +1,6 @@
 import { DefineComponent, navigateTo, redirectTo, RootComponent } from "annil";
 
+import { listAddOns } from "../../api/addons";
 import { getEventDetail } from "../../api/events";
 import { cancelOrder } from "../../api/orders";
 import {
@@ -9,11 +10,7 @@ import {
 } from "../../api/registrations";
 import { userStore } from "../../store/user";
 import { ERROR_CODE } from "../../types/api";
-import type {
-  DanceType,
-  EventDetail,
-  RegistrationListItem,
-} from "../../types/models";
+import type { AddOnOption, DanceType, EventDetail } from "../../types/models";
 import { isApiError } from "../../utils/api-error";
 import {
   danceTypeText,
@@ -28,87 +25,18 @@ import { payRegistration, PaymentError } from "../../utils/payment";
 import { clearPendingOrder, savePendingOrder } from "../../utils/pending-order";
 import type { $RegisterSuccess } from "../register-success/register-success";
 import type { $Waitlist } from "../waitlist/waitlist";
-
-interface DanceOptionView {
-  value: DanceType;
-  label: string;
-  hint: string;
-  disabled: boolean;
-}
-
-interface HistoryOption {
-  key: string;
-  label: string;
-  playerName: string;
-  registrationId: number;
-}
+import {
+  addOnViewsOf,
+  danceOptionsOf,
+  groupTextOf,
+  historyOptionsOf,
+  selectedAddOnsOf,
+  type AddOnView,
+  type DanceOptionView,
+  type HistoryOption,
+} from "./register_view";
 
 const ID_CARD_PATTERN = /^\d{17}[\dXx]$/;
-
-function groupTextOf(info: IdentityGroup | null, idCard: string): string {
-  if (!idCard.trim()) {
-    return "填写身份证号后显示组别";
-  }
-  if (!info) {
-    return "未匹配到年龄组，请核对身份证号出生年份";
-  }
-  return `所属组别：${info.level}（${info.birthYear} 年出生，${info.birthFrom}–${info.birthTo} 年区间）`;
-}
-
-function danceOptionsOf(
-  event: EventDetail,
-  info: IdentityGroup | null,
-  registered: DanceType[],
-): DanceOptionView[] {
-  return (["classical", "folk"] as DanceType[]).map((value) => {
-    const already = registered.includes(value);
-    const group = info
-      ? event.groups.find((item) => item.level === info.level && item.dance_type === value)
-      : undefined;
-    let hint = "填写身份证号后显示名额";
-    if (already) {
-      hint = "已报名，请勿重复提交";
-    } else if (info) {
-      if (!group) {
-        hint = "该组别未开放";
-      } else if (!group.enabled) {
-        hint = "该组别已关闭";
-      } else if (group.remaining <= 0) {
-        hint = "名额已满，可提交候补";
-      } else {
-        hint = `剩余 ${Math.max(0, group.remaining)} 席`;
-      }
-    }
-    return {
-      value,
-      label: danceTypeText(value),
-      hint,
-      disabled: already,
-    };
-  });
-}
-
-function historyOptionsOf(list: RegistrationListItem[]): HistoryOption[] {
-  const seen = new Set<string>();
-  const options: HistoryOption[] = [];
-  for (const item of list) {
-    const key = item.player_name;
-    if (seen.has(key) || !item.player_name) {
-      continue;
-    }
-    seen.add(key);
-    options.push({
-      key,
-      label: `${item.player_name} · ${item.event_name}`,
-      playerName: item.player_name,
-      registrationId: item.registration_id,
-    });
-    if (options.length >= 6) {
-      break;
-    }
-  }
-  return options;
-}
 
 const rootComponent = RootComponent()({
   isPage: true,
@@ -128,6 +56,10 @@ const rootComponent = RootComponent()({
     history: [] as HistoryOption[],
     registeredDances: [] as DanceType[],
     noIdModal: false,
+    step: 1 as 1 | 2 | 3,
+    addOns: [] as AddOnOption[],
+    selectedAddOnIds: [] as string[],
+    detailAddOnId: "",
   },
   computed: {
     eventTitle(): string {
@@ -150,22 +82,17 @@ const rootComponent = RootComponent()({
     groupText(): string {
       return groupTextOf(this.data.groupInfo, this.data.idCardNo);
     },
+    groupShortText(): string {
+      const info = this.data.groupInfo;
+      return info ? info.level : "待判定组别";
+    },
+    danceTypeLabel(): string {
+      return danceTypeText(this.data.danceType);
+    },
     danceOptions(): DanceOptionView[] {
       return this.data.event
         ? danceOptionsOf(this.data.event, this.data.groupInfo, this.data.registeredDances)
         : [];
-    },
-    selectedGroupId(): number {
-      const event = this.data.event;
-      const info = this.data.groupInfo;
-      if (!event || !info) {
-        return 0;
-      }
-      return (
-        event.groups.find(
-          (item) => item.level === info.level && item.dance_type === this.data.danceType,
-        )?.group_id ?? 0
-      );
     },
     quotaFull(): boolean {
       const event = this.data.event;
@@ -177,6 +104,30 @@ const rootComponent = RootComponent()({
         (item) => item.level === info.level && item.dance_type === this.data.danceType,
       );
       return !!group && group.enabled && group.remaining <= 0;
+    },
+    addOnViews(): AddOnView[] {
+      return addOnViewsOf(
+        this.data.addOns,
+        this.data.selectedAddOnIds,
+        this.data.detailAddOnId,
+      );
+    },
+    selectedAddOns(): AddOnOption[] {
+      return selectedAddOnsOf(this.data.addOns, this.data.selectedAddOnIds);
+    },
+    selectedAddOnNames(): string {
+      return selectedAddOnsOf(this.data.addOns, this.data.selectedAddOnIds)
+        .map((item) => item.name)
+        .join("、");
+    },
+    addOnTotal(): number {
+      return selectedAddOnsOf(this.data.addOns, this.data.selectedAddOnIds).reduce(
+        (sum, item) => sum + item.price,
+        0,
+      );
+    },
+    addOnTotalText(): string {
+      return `¥${Math.round(this.data.addOnTotal / 100)}`;
     },
     submitText(): string {
       if (this.data.submitting) {
@@ -200,6 +151,7 @@ const rootComponent = RootComponent()({
       }
       void this.loadEvent();
       void this.loadContext();
+      void this.loadAddOns();
     },
   },
   methods: {
@@ -212,6 +164,14 @@ const rootComponent = RootComponent()({
         this.setData({ loadError: error instanceof Error ? error.message : "加载赛事失败" });
       } finally {
         this.setData({ loading: false });
+      }
+    },
+    async loadAddOns(): Promise<void> {
+      try {
+        const addOns = await listAddOns(this.data.eventId);
+        this.setData({ addOns });
+      } catch {
+        // 增值项目为演示数据，加载失败不阻塞报名主流程。
       }
     },
     async loadContext(): Promise<void> {
@@ -293,28 +253,64 @@ const rootComponent = RootComponent()({
     onNoIdClose() {
       this.setData({ noIdModal: false });
     },
-    async onSubmit(): Promise<void> {
-      if (this.data.submitting) {
+    onNextToAddOns() {
+      if (this.validateAthlete()) {
+        this.setData({ step: 2 });
+      }
+    },
+    onNextToConfirm() {
+      this.setData({ step: 3 });
+    },
+    onPrevStep() {
+      this.setData({ step: this.data.step === 3 ? 2 : 1 });
+    },
+    onAddOnToggle(event: WechatMiniprogram.TouchEvent) {
+      const id = String(event.currentTarget.dataset.id ?? "");
+      if (!id) {
         return;
       }
+      const selected = this.data.selectedAddOnIds;
+      this.setData({
+        selectedAddOnIds: selected.includes(id)
+          ? selected.filter((item) => item !== id)
+          : [...selected, id],
+      });
+    },
+    onAddOnDetailTap(event: WechatMiniprogram.TouchEvent) {
+      const id = String(event.currentTarget.dataset.id ?? "");
+      if (!id) {
+        return;
+      }
+      this.setData({ detailAddOnId: this.data.detailAddOnId === id ? "" : id });
+    },
+    onAddAthleteTap() {
+      wx.showModal({
+        title: "新增展演选手",
+        content:
+          "多选手报名接口尚在规划中。当前每位选手需要单独提交一次报名，多选手报名上线后可在此继续添加。",
+        showCancel: false,
+        confirmText: "我知道了",
+      });
+    },
+    /** 校验当前选手信息；通过返回 true。名额已满时直接进入候补流程。 */
+    validateAthlete(): boolean {
       const event = this.data.event;
       if (!event) {
-        return;
+        return false;
       }
       const playerName = this.data.playerName.trim();
       const idCardNo = this.data.idCardNo.trim().toUpperCase();
-      const institution = this.data.institution.trim();
       if (!playerName) {
         this.showToast("请填写选手姓名");
-        return;
+        return false;
       }
       if (!idCardNo) {
         this.setData({ noIdModal: true });
-        return;
+        return false;
       }
       if (!ID_CARD_PATTERN.test(idCardNo)) {
         this.showToast("身份证号不正确，请检查后重试");
-        return;
+        return false;
       }
       const info = groupForEvent(event, idCardNo);
       if (!info) {
@@ -325,7 +321,7 @@ const rootComponent = RootComponent()({
           confirmText: "我知道了",
           success: () => this.goBackToEvents(),
         });
-        return;
+        return false;
       }
       if (this.data.registeredDances.includes(this.data.danceType)) {
         wx.showModal({
@@ -334,7 +330,7 @@ const rootComponent = RootComponent()({
           showCancel: false,
           confirmText: "返回修改",
         });
-        return;
+        return false;
       }
       const group = event.groups.find(
         (item) => item.level === info.level && item.dance_type === this.data.danceType,
@@ -350,11 +346,27 @@ const rootComponent = RootComponent()({
             danceType: this.data.danceType,
             playerName,
             idCardNo,
-            institutionText: institution,
+            institutionText: this.data.institution.trim(),
           },
         });
+        return false;
+      }
+      return true;
+    },
+    async onSubmit(): Promise<void> {
+      if (this.data.submitting) {
         return;
       }
+      const event = this.data.event;
+      if (!event) {
+        return;
+      }
+      if (!this.validateAthlete()) {
+        return;
+      }
+      const playerName = this.data.playerName.trim();
+      const idCardNo = this.data.idCardNo.trim().toUpperCase();
+      const institution = this.data.institution.trim();
 
       const submitKey = this.data.submitKey || createIdempotencyKey();
       let orderId = 0;
@@ -367,6 +379,8 @@ const rootComponent = RootComponent()({
           institution: institution || undefined,
           dance_type: this.data.danceType,
           idempotency_key: submitKey,
+          // 规划字段：增值项目接口上线后由服务端计费；当前后端忽略。
+          add_on_ids: this.data.selectedAddOnIds,
         });
         orderId = result.order_id;
         savePendingOrder(orderId);

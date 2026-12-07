@@ -51,15 +51,17 @@ miniprogram-ts/
 │   ├── assets/icons/                  # 导航与 tabBar SVG 图标
 │   ├── assets/avatar/avatar.png       # 无微信头像时的默认头像
 │   ├── components/nav-bar/            # 自定义导航栏（状态栏 + 胶囊避让）
-│   ├── custom-tab-bar/                # 3 Tab 自定义 tabBar（中间排行榜大入口）
+│   ├── custom-tab-bar/                # 4 Tab 自定义 tabBar（排行榜 / 报名 / 抽签 / 我的）
 │   ├── components/empty-state/        # 自定义组件示例（props + customEvents）
 │   └── pages/
-│       ├── events/                    # Tab1：赛事列表
-│       ├── event-detail/              # 赛事详情 + 时间线 + 组别名额
-│       ├── register/                  # 报名表单 + 支付
-│       ├── register-success/          # 报名成功
-│       ├── ranking/                   # Tab2：榜单占位（T30 前）+ 规则入口
+│       ├── ranking/                   # Tab0（启动页）：直通榜 / 积分榜 / 机构榜
+│       ├── events/                    # Tab1：赛事列表（时间 / 城市 / 状态筛选）
+│       ├── lottery/                   # Tab2：我的抽签（本地 mock）
+│       ├── lottery-draw/              # 手动抽签：姓名 + 证件号（本地 mock）
 │       ├── mine/                      # Tab3：我的（用户信息 / 资料提醒 / 菜单）
+│       ├── event-detail/              # 赛事详情 + 进度 + 时间线 + 组别名额
+│       ├── register/                  # 三步报名表单 + 增值项目 mock + 支付
+│       ├── register-success/          # 报名成功
 │       ├── registrations/             # 我的报名列表（全部 / 进行中 / 退款记录）
 │       ├── registration-detail/       # 报名详情 + 资料清单
 │       ├── materials/                 # 参赛资料编辑（证件照 / 音频 / 文本）
@@ -172,11 +174,13 @@ const result = await uploadFile<{ url: string }>({
 
 | 页面 | 路径 | 说明 |
 |---|---|---|
-| 赛事列表 | `pages/events/events` | Tab1；真实接口，支持状态筛选、下拉刷新、上拉加载 |
-| 赛事详情 | `pages/event-detail/event-detail` | 时间线、组别名额、费用规则、荣誉奖金 |
-| 报名表单 | `pages/register/register` | 真实提交报名 → 预下单 → 微信支付（mock 通道见下） |
+| 排行榜 | `pages/ranking/ranking` | Tab0（启动页）；直通榜 / 积分榜 / 机构榜，底部「积分与赛事规则说明」入口 |
+| 报名（赛事列表） | `pages/events/events` | Tab1；真实接口，支持时间 / 城市 / 状态筛选、下拉刷新、上拉加载 |
+| 赛事详情 | `pages/event-detail/event-detail` | 进度、时间线、组别名额、费用规则、荣誉奖金 |
+| 报名表单 | `pages/register/register` | 三步报名（选手信息 → 增值项目 mock → 确认支付）→ 预下单 → 微信支付 |
 | 报名成功 | `pages/register-success/register-success` | 订单号、组别、金额、资料截止 |
-| 排行榜 | `pages/ranking/ranking` | Tab2；T30 前占位，不接旧 JSON；底部「积分与赛事规则说明」入口 |
+| 抽签 | `pages/lottery/lottery` | Tab2；我的抽签场次与快捷入口（接口未上线，本地 mock） |
+| 手动抽签 | `pages/lottery-draw/lottery-draw` | 姓名 + 证件号抽签与结果展示（本地 mock） |
 | 我的 | `pages/mine/mine` | Tab3；用户信息 / 手机号绑定 / 资料待办提醒 / 菜单角标（真实接口） |
 | 我的报名 | `pages/registrations/registrations` | 全部 / 进行中 / 退款记录筛选，状态标签与资料完成度 |
 | 报名详情 | `pages/registration-detail/registration-detail` | 状态卡、报名与支付信息、退款信息、8 项资料清单 |

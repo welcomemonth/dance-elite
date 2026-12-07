@@ -3,16 +3,15 @@
 
   <view class="hero">
     <view class="hero__top">
-      <view class="hero__badge">优舞盟 · 赛事中心</view>
+      <view class="hero__badge">优舞盟 / EVENTS</view>
       <view class="hero__refresh" bind:tap="onRefreshTap" hover-class="hero__refresh--hover">
         <image class="hero__refresh-icon" src="/assets/icons/refresh.svg" />
       </view>
     </view>
-    <view class="hero__title">下一场舞台，</view>
-    <view class="hero__title hero__title--second">从这里开始。</view>
+    <view class="hero__title">下一场舞台，从这里开始。</view>
     <view class="hero__meta">
       <text>全国青少年独舞赛事</text>
-      <text class="hero__meta-strong">{{total}} 场赛事</text>
+      <text class="hero__meta-strong">{{total}} 场赛事正在更新</text>
     </view>
   </view>
 
@@ -22,15 +21,44 @@
   </view>
 
   <view class="filters">
-    <view
-      wx:for="{{filters}}"
-      wx:key="label"
-      class="filter {{item.value === activeStatus ? 'filter--active' : ''}}"
-      data-value="{{item.value}}"
-      bind:tap="onFilterTap"
+    <picker
+      class="filter-picker"
+      mode="selector"
+      range="{{yearLabels}}"
+      value="{{yearIndex}}"
+      bindchange="onYearChange"
     >
-      {{item.label}}
-    </view>
+      <view class="filter-picker__inner">
+        <text class="filter-picker__text">{{yearLabelText}}</text>
+        <image class="filter-picker__icon" src="/assets/icons/chevron.svg" />
+      </view>
+    </picker>
+
+    <picker
+      class="filter-picker"
+      mode="selector"
+      range="{{cityLabels}}"
+      value="{{cityIndex}}"
+      bindchange="onCityChange"
+    >
+      <view class="filter-picker__inner">
+        <text class="filter-picker__text">{{cityLabelText}}</text>
+        <image class="filter-picker__icon" src="/assets/icons/chevron.svg" />
+      </view>
+    </picker>
+
+    <picker
+      class="filter-picker"
+      mode="selector"
+      range="{{statusLabels}}"
+      value="{{statusIndex}}"
+      bindchange="onStatusChange"
+    >
+      <view class="filter-picker__inner">
+        <text class="filter-picker__text">{{statusLabelText}}</text>
+        <image class="filter-picker__icon" src="/assets/icons/chevron.svg" />
+      </view>
+    </picker>
   </view>
 
   <view class="event-list">
@@ -42,18 +70,19 @@
       bind:tap="onEventTap"
       hover-class="event-card--hover"
     >
-      <view class="event-card__top {{item.featured ? 'event-card__top--featured' : ''}}">
-        <view class="app-tag {{item.featured ? 'event-card__level--featured' : ''}}">
-          {{item.levelText}}
-        </view>
+      <view class="event-card__top">
+        <view class="app-tag {{item.featured ? 'app-tag--purple' : ''}}">{{item.levelText}}</view>
+        <view class="event-card__title">{{item.name}}</view>
         <view class="event-card__status">
-          <view wx:if="{{item.status === 'registering'}}" class="event-card__dot"></view>
+          <view
+            wx:if="{{item.status === 'registering'}}"
+            class="event-card__dot"
+          ></view>
           {{item.statusText}}
         </view>
       </view>
 
       <view class="event-card__body">
-        <view class="event-card__title">{{item.name}}</view>
         <view class="event-card__meta">
           <image class="event-card__meta-icon" src="/assets/icons/pin.svg" />
           <text>{{item.city || '城市待定'}} · {{item.venue || '场馆待定'}}</text>
@@ -62,20 +91,14 @@
           <image class="event-card__meta-icon" src="/assets/icons/calendar.svg" />
           <text>{{item.dateText}}</text>
         </view>
-        <view wx:if="{{item.countdownText}}" class="event-card__countdown">
-          距截止报名 {{item.countdownText}}
-        </view>
 
         <view class="event-card__bottom">
-          <view>
-            <view class="event-card__fee-label">报名费</view>
-            <view class="event-card__fee">
-              {{item.feeText}}
-              <text wx:if="{{item.fee > 0}}" class="event-card__fee-unit"> / 人</text>
-            </view>
+          <view class="event-card__fee">
+            {{item.feeText}}
+            <text wx:if="{{item.fee > 0}}" class="event-card__fee-unit">/人</text>
           </view>
           <view class="event-card__action">
-            <text>查看赛事</text>
+            <text>{{item.countdownText || '查看赛事'}}</text>
             <image class="event-card__arrow" src="/assets/icons/arrow.svg" />
           </view>
         </view>

@@ -5,53 +5,24 @@ import {
   getRanking,
   getRankingConfig,
 } from "../../api/ranking";
-import type {
-  InstitutionRankEntry,
-  RankingConfig,
-  RankingDirectEntry,
-  RankingEntry,
-  RankingOption,
-} from "../../types/models";
-import { formatEventFee } from "../../utils/event";
+import type { RankingConfig, RankingOption } from "../../types/models";
 import { formatDateTime } from "../../utils/format";
 import { syncTabBar } from "../../utils/tab-bar";
 import type { $Dancer } from "../dancer/dancer";
 import type { $Rules } from "../rules/rules";
+import {
+  awardText,
+  filterByName,
+  rankView,
+  type DirectView,
+  type InstitutionView,
+  type RankView,
+} from "./ranking_view";
 
-interface DirectView extends RankingDirectEntry {
-  awardText: string;
-}
-
-interface RankView extends RankingEntry {
-  isNew: boolean;
-  changeText: string;
-  changeTone: "up" | "down" | "same";
-  showAdvanceLine: boolean;
-}
-
-interface InstitutionView extends InstitutionRankEntry {
-  honorText: string;
-}
-
-const AWARD_LABELS: Record<string, string> = {
-  champion: "冠军",
-  runner_up: "亚军",
-  third: "季军",
-  elite_dancer: "菁英舞者",
-  special_gold: "特金奖",
-  gold: "金奖",
-  silver: "银奖",
-};
-
-function awardText(item: RankingDirectEntry["awards"]): string {
-  return item
-    .map((a) => {
-      const label = AWARD_LABELS[a.award] ?? a.award;
-      return a.prize_amount > 0
-        ? `${a.event_name} · ${label} ${formatEventFee(a.prize_amount)}`
-        : `${a.event_name} · ${label}`;
-    })
-    .join("；");
+interface BoardOption {
+  label: string;
+  level: string;
+  dance: string;
 }
 
 const rootComponent = RootComponent()({
@@ -68,6 +39,7 @@ const rootComponent = RootComponent()({
     direct: [] as DirectView[],
     ranking: [] as RankView[],
     institutions: [] as InstitutionView[],
+    boardOptions: [] as BoardOption[],
   },
   computed: {
     levels(): RankingOption[] {
@@ -75,6 +47,24 @@ const rootComponent = RootComponent()({
     },
     danceStyles(): RankingOption[] {
       return this.data.config?.dance_styles ?? [];
+    },
+    boardLabels(): string[] {
+      return this.data.boardOptions.map((item) => item.label);
+    },
+    boardIndex(): number {
+      const index = this.data.boardOptions.findIndex(
+        (item) => item.level === this.data.activeLevel && item.dance === this.data.activeDance,
+      );
+      return index >= 0 ? index : 0;
+    },
+    currentBoardLabel(): string {
+      const option = this.data.boardOptions.find(
+        (item) => item.level === this.data.activeLevel && item.dance === this.data.activeDance,
+      );
+      return option?.label ?? "选择榜单";
+    },
+    advanceQuota(): number {
+      return this.data.config?.advance_quota ?? 20;
     },
     seasonText(): string {
       return this.data.config?.season ?? "";
@@ -109,7 +99,7 @@ const rootComponent = RootComponent()({
   },
   pageLifetimes: {
     onShow() {
-      syncTabBar(this, 1);
+      syncTabBar(this, 0);
       if (!this.data.config) {
         void this.loadConfig();
       }
@@ -123,10 +113,20 @@ const rootComponent = RootComponent()({
       this.setData({ loading: true, loadError: null });
       try {
         const config = await getRankingConfig();
+        const activeLevel = this.data.activeLevel || config.levels[0]?.value || "";
+        const activeDance = this.data.activeDance || config.dance_styles[0]?.value || "";
+        const boardOptions: BoardOption[] = config.levels.flatMap((level) =>
+          config.dance_styles.map((dance) => ({
+            label: `${level.label} ${dance.label}`,
+            level: level.value,
+            dance: dance.value,
+          })),
+        );
         this.setData({
           config,
-          activeLevel: this.data.activeLevel || config.levels[0]?.value || "",
-          activeDance: this.data.activeDance || config.dance_styles[0]?.value || "",
+          activeLevel,
+          activeDance,
+          boardOptions,
         });
         await this.loadBoard();
       } catch (error) {
@@ -158,7 +158,11 @@ const rootComponent = RootComponent()({
           const board = await getRanking(activeLevel, activeDance);
           const quota = this.data.config?.advance_quota ?? 20;
           this.setData({
-            direct: board.direct.map((item) => ({ ...item, awardText: awardText(item.awards) })),
+            direct: board.direct.map((item) => ({
+              ...item,
+              awardText: awardText(item.awards),
+              initial: item.name.slice(-1),
+            })),
             ranking: board.ranking.map((item) => rankView(item, quota)),
             updatedText: board.updated_at ? formatDateTime(board.updated_at) : "",
           });
@@ -178,27 +182,24 @@ const rootComponent = RootComponent()({
       }
       await this.loadBoard();
     },
-    onLevelTap(event: WechatMiniprogram.TouchEvent) {
-      const value = String(event.currentTarget.dataset.value ?? "");
-      if (!value || value === this.data.activeLevel) {
+    onBoardChange(event: WechatMiniprogram.PickerChange) {
+      const index = Number(event.detail.value ?? 0);
+      const option = this.data.boardOptions[index];
+      if (
+        !option ||
+        (option.level === this.data.activeLevel && option.dance === this.data.activeDance)
+      ) {
         return;
       }
-      this.setData({ activeLevel: value, institutionMode: false });
+      this.setData({
+        activeLevel: option.level,
+        activeDance: option.dance,
+        institutionMode: false,
+      });
       void this.loadBoard();
     },
-    onDanceTap(event: WechatMiniprogram.TouchEvent) {
-      const value = String(event.currentTarget.dataset.value ?? "");
-      if (!value || value === this.data.activeDance) {
-        return;
-      }
-      this.setData({ activeDance: value });
-      void this.loadBoard();
-    },
-    onInstitutionTap() {
-      if (this.data.institutionMode) {
-        return;
-      }
-      this.setData({ institutionMode: true });
+    onInstitutionToggle() {
+      this.setData({ institutionMode: !this.data.institutionMode, keyword: "" });
       void this.loadBoard();
     },
     onKeywordInput(event: WechatMiniprogram.Input) {
@@ -222,27 +223,6 @@ const rootComponent = RootComponent()({
     },
   },
 });
-
-/** 按姓名本地过滤（接口整榜返回，前端不额外请求）。 */
-function filterByName<T extends { name: string }>(list: T[], keyword: string): T[] {
-  const key = keyword.trim();
-  if (!key) {
-    return list;
-  }
-  return list.filter((item) => item.name.includes(key));
-}
-
-function rankView(item: RankingEntry, quota: number): RankView {
-  const isNew = item.prev_rank <= 0;
-  const change = item.rank_change;
-  return {
-    ...item,
-    isNew,
-    changeTone: change > 0 ? "up" : change < 0 ? "down" : "same",
-    changeText: isNew ? "新上榜" : change > 0 ? `↑${change}` : change < 0 ? `↓${-change}` : "—",
-    showAdvanceLine: item.rank === quota,
-  };
-}
 
 const ranking = DefineComponent({
   path: "/pages/ranking/ranking",

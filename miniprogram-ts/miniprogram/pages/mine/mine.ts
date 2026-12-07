@@ -61,7 +61,7 @@ const rootComponent = RootComponent()({
   },
   pageLifetimes: {
     onShow() {
-      syncTabBar(this, 2);
+      syncTabBar(this, 3);
       void this.loadData();
     },
   },
@@ -126,6 +126,9 @@ const rootComponent = RootComponent()({
           break;
         case "waitlists":
           void navigateTo<$Waitlists>({ url: "/pages/waitlists/waitlists" });
+          break;
+        case "lottery":
+          void wx.switchTab({ url: "/pages/lottery/lottery" });
           break;
         case "follow":
           void navigateTo<$Follow>({ url: "/pages/follow/follow" });

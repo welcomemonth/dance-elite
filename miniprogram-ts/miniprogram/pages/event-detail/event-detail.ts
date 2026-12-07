@@ -3,7 +3,6 @@ import { DefineComponent, navigateTo, RootComponent } from "annil";
 import { getEventDetail } from "../../api/events";
 import type { DanceType, EventDetail, GroupLevel } from "../../types/models";
 import {
-  danceTypeText,
   eventLevelText,
   eventStatusText,
   formatCountdown,
@@ -14,96 +13,14 @@ import {
 import { formatDate } from "../../utils/format";
 import type { $Register } from "../register/register";
 import type { $Waitlist } from "../waitlist/waitlist";
-
-interface TimelineView {
-  label: string;
-  dateText: string;
-  done: boolean;
-}
-
-interface GroupItemView {
-  groupId: number;
-  level: GroupLevel;
-  danceType: DanceType;
-  danceTypeText: string;
-  registered: number;
-  quota: number;
-  remaining: number;
-  tagText: string;
-  tagClass: string;
-  percent: number;
-  enabled: boolean;
-  canWaitlist: boolean;
-}
-
-interface GroupSectionView {
-  level: GroupLevel;
-  birthRange: string;
-  items: GroupItemView[];
-}
-
-const LEVEL_ORDER: GroupLevel[] = ["U11", "U13", "U15"];
+import {
+  groupSections,
+  timelineView,
+  type GroupSectionView,
+  type TimelineView,
+} from "./event_detail_view";
 
 let countdownTimer: number | null = null;
-
-function timelineView(event: EventDetail): TimelineView[] {
-  const nodes: Array<{ label: string; value: string | null }> = [
-    { label: "报名开始", value: event.timeline.reg_start_at },
-    { label: "截止报名", value: event.timeline.reg_end_at },
-    { label: "线下抽签", value: event.timeline.lottery_at },
-    { label: "核对音频", value: event.timeline.material_check_at },
-    { label: "开始比赛", value: event.timeline.start_at },
-  ];
-  const now = Date.now();
-  return nodes.map((node) => {
-    const time = node.value ? new Date(node.value).getTime() : 0;
-    return {
-      label: node.label,
-      dateText: node.value ? formatDate(node.value, "MM.DD") : "—",
-      done: time > 0 && time <= now,
-    };
-  });
-}
-
-function groupSections(event: EventDetail): GroupSectionView[] {
-  const byLevel = new Map<GroupLevel, GroupItemView[]>();
-  const ranges = new Map<GroupLevel, string>();
-  for (const group of event.groups) {
-    const remaining = Math.max(0, group.remaining);
-    const percent =
-      group.quota > 0 ? Math.min(100, Math.round((group.registered / group.quota) * 100)) : 0;
-    const full = group.enabled && remaining === 0;
-    const item: GroupItemView = {
-      groupId: group.group_id,
-      level: group.level,
-      danceType: group.dance_type,
-      danceTypeText: danceTypeText(group.dance_type),
-      registered: group.registered,
-      quota: group.quota,
-      remaining,
-      tagText: remaining === 0 ? "已满" : `剩余 ${remaining} 席`,
-      tagClass: !group.enabled
-        ? "app-tag--muted"
-        : remaining === 0
-          ? "app-tag--muted"
-          : remaining <= 3
-            ? "app-tag--yellow"
-            : "",
-      percent,
-      enabled: group.enabled,
-      canWaitlist: full && event.status === "registering",
-    };
-    const items = byLevel.get(group.level) ?? [];
-    items.push(item);
-    byLevel.set(group.level, items);
-    ranges.set(group.level, `${group.birth_year_from}–${group.birth_year_to} 年出生`);
-  }
-  return LEVEL_ORDER.filter((level) => byLevel.has(level)).map((level) => ({
-    level,
-    birthRange: ranges.get(level) ?? "",
-    items: byLevel.get(level) ?? [],
-  }));
-}
 
 const rootComponent = RootComponent()({
   isPage: true,
@@ -135,6 +52,42 @@ const rootComponent = RootComponent()({
         return "";
       }
       return `${this.data.event.city || "城市待定"} · ${this.data.event.venue || "场馆待定"}`;
+    },
+    registration(): { registered: number; capacity: number; percent: number } {
+      const groups = this.data.event?.groups ?? [];
+      const registered = groups.reduce((sum, group) => sum + group.registered, 0);
+      const capacity = groups.reduce((sum, group) => sum + group.quota, 0);
+      return {
+        registered,
+        capacity,
+        percent: capacity > 0 ? Math.min(100, Math.round((registered / capacity) * 100)) : 0,
+      };
+    },
+    groupNames(): string {
+      const names = Array.from(new Set((this.data.event?.groups ?? []).map((group) => group.level)));
+      return names.length > 0 ? names.join(" / ") : "组别待定";
+    },
+    birthRanges(): string {
+      const groups = this.data.event?.groups ?? [];
+      if (groups.length === 0) {
+        return "";
+      }
+      const from = Math.min(...groups.map((group) => group.birth_year_from));
+      const to = Math.max(...groups.map((group) => group.birth_year_to));
+      return `${from}–${to}`;
+    },
+    materialDeadlineText(): string {
+      const value = this.data.event?.timeline.material_check_at;
+      return value ? formatDate(value, "MM.DD") : "以赛事通知为准";
+    },
+    workDurationText(): string {
+      return this.data.event?.work_duration_limit
+        ? `作品时长 ${this.data.event.work_duration_limit}`
+        : "作品时长以赛事通知为准";
+    },
+    canDraw(): boolean {
+      const status = this.data.event?.status;
+      return status === "reg_closed" || status === "finished";
     },
     statusHint(): string {
       if (!this.data.event) {
@@ -253,6 +206,12 @@ const rootComponent = RootComponent()({
     },
     onHonorsTap() {
       this.setData({ honorsOpen: !this.data.honorsOpen });
+    },
+    onDrawTap() {
+      if (!this.data.canDraw) {
+        return;
+      }
+      void wx.switchTab({ url: "/pages/lottery/lottery" });
     },
     onRegisterTap() {
       const event = this.data.event;
