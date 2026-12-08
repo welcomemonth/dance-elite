@@ -1,12 +1,13 @@
 import { PlusOutlined } from '@ant-design/icons';
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { App, Button, Space, Tag, Typography } from 'antd';
+import { App, Button, Image, Space, Tag, Typography, Upload } from 'antd';
 import React, { useRef, useState } from 'react';
 import {
   deleteAudioReviewSession,
   listAudioReviewSessions,
   regenerateAudioReviewToken,
+  uploadAudioReviewCover,
 } from '@/services/youwumeng/audioReview';
 import { formatDateTime } from '@/services/youwumeng/format';
 import type { AudioReviewSession } from '@/services/youwumeng/typings';
@@ -18,6 +19,30 @@ const EventAudioReview: React.FC = () => {
   const actionRef = useRef<ActionType>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [active, setActive] = useState<AudioReviewSession | null>(null);
+  const [coverUploadingId, setCoverUploadingId] = useState<number | null>(null);
+
+  const handleCoverUpload = async (record: AudioReviewSession, file: File) => {
+    if (!/\.(jpe?g|png)$/i.test(file.name)) {
+      message.error('仅支持 png/jpg 图片');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      message.error('图片不能超过 2MB');
+      return;
+    }
+    setCoverUploadingId(record.id);
+    try {
+      await uploadAudioReviewCover(record.id, file);
+      message.success('封面已更新');
+      actionRef.current?.reload();
+    } catch (err) {
+      message.error(
+        err instanceof Error ? err.message : '封面更新失败，请稍后重试',
+      );
+    } finally {
+      setCoverUploadingId(null);
+    }
+  };
 
   const handleRegenerate = (record: AudioReviewSession) => {
     modal.confirm({
@@ -98,6 +123,36 @@ const EventAudioReview: React.FC = () => {
             >
               打开链接
             </Typography.Link>
+          </div>
+        </div>
+      ),
+    },
+    {
+      title: '封面图',
+      dataIndex: 'cover_image_url',
+      width: 130,
+      render: (_, record) => (
+        <div>
+          <Image
+            src={record.cover_image_url || '/cover.jpg'}
+            alt="批次封面图"
+            width={88}
+            height={50}
+            style={{ objectFit: 'cover', borderRadius: 4 }}
+          />
+          <div>
+            <Upload
+              accept=".jpg,.jpeg,.png"
+              showUploadList={false}
+              beforeUpload={(file) => {
+                void handleCoverUpload(record, file);
+                return Upload.LIST_IGNORE;
+              }}
+            >
+              <Typography.Link disabled={coverUploadingId === record.id}>
+                {coverUploadingId === record.id ? '上传中...' : '更换图片'}
+              </Typography.Link>
+            </Upload>
           </div>
         </div>
       ),

@@ -36,5 +36,9 @@ func (s *AudioReviewService) getSession(ctx context.Context, token, keyword stri
 			OriginalFilename: row.OriginalFilename,
 		})
 	}
-	return &model.AudioReviewData{EventName: session.Title, Entries: entries}, true, nil
+	return &model.AudioReviewData{
+		EventName:     session.Title,
+		CoverImageURL: storage.PublicURL(session.CoverImagePath),
+		Entries:       entries,
+	}, true, nil
 }

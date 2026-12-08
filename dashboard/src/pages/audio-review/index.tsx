@@ -48,6 +48,7 @@ const AudioReviewPage: React.FC = () => {
 
   const [entries, setEntries] = useState<AudioReviewEntry[]>([]);
   const [eventName, setEventName] = useState('');
+  const [coverUrl, setCoverUrl] = useState('/cover.jpg');
   const [loadState, setLoadState] = useState<'loading' | 'error' | 'done'>('loading');
   const [keyword, setKeyword] = useState('');
   const [current, setCurrent] = useState<AudioReviewEntry | null>(null);
@@ -63,6 +64,7 @@ const AudioReviewPage: React.FC = () => {
       .then((data) => {
         if (cancelled) return;
         setEventName(data.event_name);
+        setCoverUrl(data.cover_image_url || '/cover.jpg');
         setEntries(data.entries);
         setLoadState('done');
         document.title = `伴奏校对 | ${data.event_name}`;
@@ -103,7 +105,7 @@ const AudioReviewPage: React.FC = () => {
           title: `伴奏校对 | ${eventName}`,
           desc: '点击打开伴奏校对页面，试听并核对比赛伴奏音频。',
           link: window.location.href.split('#')[0],
-          imgUrl: absoluteAsset('/cover.jpg'),
+          imgUrl: absoluteAsset(coverUrl),
         }
       : null,
   );
@@ -125,7 +127,7 @@ const AudioReviewPage: React.FC = () => {
   const renderListView = () => (
     <div className="audio-review-page">
       <header className="ar-cover">
-        <img src="/cover.jpg" alt="顶部图片" />
+        <img src={coverUrl} alt="顶部图片" />
       </header>
 
       <div className="ar-search-bar">
@@ -193,7 +195,7 @@ const AudioReviewPage: React.FC = () => {
   const renderPlayerView = () => (
     <div className="audio-review-page">
       <header className="ar-cover">
-        <img src="/cover.jpg" alt="顶部图片" />
+        <img src={coverUrl} alt="顶部图片" />
       </header>
 
       <div className="ar-player-body">

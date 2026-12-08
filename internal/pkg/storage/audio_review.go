@@ -22,6 +22,16 @@ func (s *Store) StageAudioReview(sessionID int64, ext string, src io.Reader) (*S
 	return s.stage(dir, fmt.Sprintf("audio_%s.%s", randomHex(8), trimDot(ext)), src)
 }
 
+// StageAudioReviewCover 把批次封面图写入临时文件，最终路径为
+// uploads/audio-review/{session_id}/cover_{随机hex}.{ext}。
+func (s *Store) StageAudioReviewCover(sessionID int64, ext string, src io.Reader) (*StagedFile, error) {
+	if sessionID <= 0 {
+		return nil, fmt.Errorf("invalid audio review session id %d", sessionID)
+	}
+	dir := fmt.Sprintf("%s%d", audioReviewDirPrefix, sessionID)
+	return s.stage(dir, fmt.Sprintf("cover_%s.%s", randomHex(8), trimDot(ext)), src)
+}
+
 // RemoveAudioReviewDir 删除某批次的音频目录，返回删除的文件数。
 // 目录不存在视为成功（返回 0），保证删除批次幂等。
 func (s *Store) RemoveAudioReviewDir(sessionID int64) (int, error) {

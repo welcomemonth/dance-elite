@@ -1,6 +1,6 @@
 # =============================================================================
 # dance-elite 多阶段构建
-# 1. 构建前端 (dance-admin) → 产物复制到 internal/web/dist
+# 1. 构建前端 (dashboard) → 产物复制到 internal/web/dist
 # 2. 编译 Go 静态二进制
 # 3. 最小运行时镜像（非 root）
 # =============================================================================
@@ -17,9 +17,9 @@ RUN npm config set registry https://registry.npmmirror.com
 RUN npm install -g pnpm@latest
 
 # 只复制依赖文件，利用缓存
-COPY dance-admin/package.json dance-admin/pnpm-lock.yaml* ./dance-admin/
+COPY dashboard/package.json dashboard/pnpm-lock.yaml* ./dashboard/
 
-WORKDIR /src/dance-admin
+WORKDIR /src/dashboard
 
 # 关键：允许依赖执行构建脚本（解决 ERR_PNPM_IGNORED_BUILDS）
 RUN printf '%s\n' \
@@ -34,7 +34,7 @@ RUN printf '%s\n' \
 RUN pnpm install --frozen-lockfile
 
 # 复制源码并构建
-COPY dance-admin/ ./
+COPY dashboard/ ./
 COPY internal/web/ /src/internal/web/
 
 RUN pnpm run build

@@ -737,6 +737,8 @@ export interface AudioReviewEntry {
 
 export interface AudioReviewData {
   event_name: string;
+  /** 批次自定义封面图地址；为空时 H5 使用默认 /cover.jpg */
+  cover_image_url?: string;
   entries: AudioReviewEntry[];
 }
 
@@ -877,6 +879,8 @@ export interface AudioReviewSession {
   token: string;
   /** 免登录试听链接（含 public_base_url） */
   link: string;
+  /** 批次自定义封面图地址；为空时 H5 使用默认 /cover.jpg */
+  cover_image_url: string;
   item_count: number;
   created_at: string;
   updated_at: string;

@@ -209,14 +209,15 @@ func (s *AudioReviewSessionService) sessionResponse(ctx context.Context, id int6
 // toSessionResponse 把 store 行映射为响应（含完整链接）。
 func (s *AudioReviewSessionService) toSessionResponse(row store.AudioReviewSession) model.AdminAudioReviewSession {
 	return model.AdminAudioReviewSession{
-		ID:        row.ID,
-		EventID:   row.EventID,
-		Title:     row.Title,
-		Token:     row.Token,
-		Link:      s.publicBaseURL + "/audio-review/" + row.Token,
-		ItemCount: row.ItemCount,
-		CreatedAt: row.CreatedAt,
-		UpdatedAt: row.UpdatedAt,
+		ID:            row.ID,
+		EventID:       row.EventID,
+		Title:         row.Title,
+		Token:         row.Token,
+		Link:          s.publicBaseURL + "/audio-review/" + row.Token,
+		CoverImageURL: storage.PublicURL(row.CoverImagePath),
+		ItemCount:     row.ItemCount,
+		CreatedAt:     row.CreatedAt,
+		UpdatedAt:     row.UpdatedAt,
 	}
 }
 

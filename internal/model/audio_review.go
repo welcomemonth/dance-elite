@@ -18,21 +18,24 @@ type AudioReviewEntry struct {
 }
 
 // AudioReviewData 是音频审核 H5 数据响应（API 文档 7.1）。
+// CoverImageURL 为空时 H5 使用内置默认封面。
 type AudioReviewData struct {
-	EventName string             `json:"event_name"`
-	Entries   []AudioReviewEntry `json:"entries"`
+	EventName     string             `json:"event_name"`
+	CoverImageURL string             `json:"cover_image_url,omitempty"`
+	Entries       []AudioReviewEntry `json:"entries"`
 }
 
 // AdminAudioReviewSession 是后台独立音频核对批次列表项。
 type AdminAudioReviewSession struct {
-	ID        int64  `json:"id"`
-	EventID   *int64 `json:"event_id"`
-	Title     string `json:"title"`
-	Token     string `json:"token"`
-	Link      string `json:"link"`
-	ItemCount int    `json:"item_count"`
-	CreatedAt string `json:"created_at"`
-	UpdatedAt string `json:"updated_at"`
+	ID            int64  `json:"id"`
+	EventID       *int64 `json:"event_id"`
+	Title         string `json:"title"`
+	Token         string `json:"token"`
+	Link          string `json:"link"`
+	CoverImageURL string `json:"cover_image_url"`
+	ItemCount     int    `json:"item_count"`
+	CreatedAt     string `json:"created_at"`
+	UpdatedAt     string `json:"updated_at"`
 }
 
 // AdminAudioReviewItem 是后台批次中的一条音频。

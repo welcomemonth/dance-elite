@@ -25,6 +25,7 @@ func registerAdminAudioReviewSessionRoutes(group *gin.RouterGroup, svc *service.
 	sessions.GET("", h.list)
 	sessions.POST("", h.create)
 	sessions.GET("/:id", h.get)
+	sessions.POST("/:id/cover", h.uploadCover)
 	sessions.POST("/:id/items", h.uploadItem)
 	sessions.POST("/:id/items/batch-delete", h.deleteItems)
 	sessions.PATCH("/:id/items/:item_id", h.updateItem)
@@ -69,6 +70,35 @@ func (h *adminAudioReviewHandler) get(c *gin.Context) {
 		return
 	}
 	resp, err := h.svc.Get(c.Request.Context(), id)
+	if err != nil {
+		httpx.AbortError(c, err)
+		return
+	}
+	httpx.OK(c, resp)
+}
+
+// uploadCover 上传批次封面图（multipart，字段名 image）。
+func (h *adminAudioReviewHandler) uploadCover(c *gin.Context) {
+	adminID, ok := adminIDOrAbort(c)
+	if !ok {
+		return
+	}
+	id, ok := audioReviewSessionIDParam(c)
+	if !ok {
+		return
+	}
+	file, closeFn, ok := readUploadedFile(c, "image", "图片",
+		"图片不能超过 2MB", service.MaxAudioReviewCoverRequestBytes)
+	if !ok {
+		return
+	}
+	defer closeFn()
+
+	resp, err := h.svc.UploadCover(c.Request.Context(), adminID, id, &service.AudioReviewCoverFile{
+		Filename: file.Filename,
+		Size:     file.Size,
+		Content:  file.Content,
+	})
 	if err != nil {
 		httpx.AbortError(c, err)
 		return

@@ -38,6 +38,17 @@ func TestAudioReviewSessionStoreLifecycle(t *testing.T) {
 		t.Fatalf("session = %+v", session)
 	}
 
+	// 封面路径可写入并按 COALESCE 读回（未设置时为空串）。
+	if err := s.WithTx(ctx, func(tx *sql.Tx) error {
+		return s.AudioReview.UpdateCoverImage(ctx, tx, sessionID, "uploads/audio-review/1/cover_ab12.png")
+	}); err != nil {
+		t.Fatalf("update cover: %v", err)
+	}
+	if got, err := s.AudioReview.GetSession(ctx, sessionID); err != nil ||
+		got.CoverImagePath != "uploads/audio-review/1/cover_ab12.png" {
+		t.Fatalf("cover path = %q, err=%v", got.CoverImagePath, err)
+	}
+
 	// 关键词可匹配姓名/节目名/原文件名。
 	for _, kw := range []string{"刘子涵", "卜卦", "U11-A5"} {
 		items, err := s.AudioReview.ListItems(ctx, sessionID, kw)

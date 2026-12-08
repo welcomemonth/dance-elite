@@ -1584,7 +1584,8 @@ curl "https://api.example.com/h5/audio-review/a8K2mP9x?keyword=%E5%BC%A0%E5%B0%8
 
 | 参数名 | 类型 | 说明 |
 |---|---|---|
-| event_name | string | 赛事名称 |
+| event_name | string | 赛事名称（独立批次为批次名称） |
+| cover_image_url | string | 批次自定义封面图地址；**仅独立批次上传过封面时返回**，为空时 H5 使用默认 `/cover.jpg` |
 | entries | array | 已上传音频的有效报名 |
 | entries[].player_name | string | 选手姓名 |
 | entries[].program_name | string | 节目名称 |
@@ -2561,6 +2562,7 @@ curl -X POST https://api.example.com/api/v1/admin/events/12/audio-review-token \
 | `GET /api/v1/admin/audio-review/sessions` | 批次列表（含条目数、完整 link） |
 | `POST /api/v1/admin/audio-review/sessions` | 新建批次，JSON：`title`（必填）、`event_id`（可选） |
 | `GET /api/v1/admin/audio-review/sessions/{id}` | 批次详情（含全部条目） |
+| `POST /api/v1/admin/audio-review/sessions/{id}/cover` | 上传批次封面图（multipart，字段名 `image`；png/jpg、≤2MB） |
 | `POST /api/v1/admin/audio-review/sessions/{id}/items` | 上传单条音频（multipart，字段名 `audio`） |
 | `POST /api/v1/admin/audio-review/sessions/{id}/items/batch-delete` | 批量删除条目，JSON：`ids`（数组，单次 ≤500） |
 | `PATCH /api/v1/admin/audio-review/sessions/{id}/items/{item_id}` | 修改条目字段（nil 表示不修改） |
@@ -2593,6 +2595,7 @@ curl -X POST https://api.example.com/api/v1/admin/events/12/audio-review-token \
 - 仅 mp3、≤100MB、解析时长 ≤4 分钟（与资料上传一致）；
 - 单个文件一个请求，前端并发批量上传，单条失败不影响其他；
 - 文件名解析失败不拒绝上传（整段作为姓名兜底）；
+- 批次封面图：png/jpg、≤2MB；上传后覆盖旧封面并清理旧文件，H5 顶部与微信分享缩略图优先使用该图，未上传时使用默认 `/cover.jpg`；删除批次时随 `uploads/audio-review/{id}/` 目录一并清理；
 - 删除批次级联删除条目与 `uploads/audio-review/{id}/` 目录；
 - 条目列表按原始文件名自然排序（数字段按数值比较，`A2` 在 `A10` 之前）；上传交互由后台逐个排队上传，整批结束后统一刷新，避免并发请求导致列表缺失或重复；
 - 创建/上传/修改/删除/重新生成 token 均记 `admin_logs`。

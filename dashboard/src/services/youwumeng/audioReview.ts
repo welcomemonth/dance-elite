@@ -24,6 +24,20 @@ export async function getAudioReviewSession(id: number): Promise<AudioReviewSess
   return request(`/api/v1/admin/audio-review/sessions/${id}`, { method: 'GET' });
 }
 
+/** POST /api/v1/admin/audio-review/sessions/{id}/cover（multipart：字段名 image） */
+export async function uploadAudioReviewCover(
+  id: number,
+  file: File,
+): Promise<AudioReviewSession> {
+  const form = new FormData();
+  form.append('image', file);
+  const res = await request(`/api/v1/admin/audio-review/sessions/${id}/cover`, {
+    method: 'POST',
+    data: form,
+  } as never);
+  return res as unknown as AudioReviewSession;
+}
+
 /** POST /api/v1/admin/audio-review/sessions/{id}/items（multipart：字段名 audio） */
 export async function uploadAudioReviewItem(id: number, file: File): Promise<AudioReviewItem> {
   const form = new FormData();

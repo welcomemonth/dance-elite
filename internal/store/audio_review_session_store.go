@@ -41,13 +41,14 @@ type AudioReviewItemParams struct {
 
 // AudioReviewSession 是一条约对批次（含条目数）。
 type AudioReviewSession struct {
-	ID        int64
-	EventID   *int64
-	Title     string
-	Token     string
-	ItemCount int
-	CreatedAt string
-	UpdatedAt string
+	ID             int64
+	EventID        *int64
+	Title          string
+	Token          string
+	CoverImagePath string
+	ItemCount      int
+	CreatedAt      string
+	UpdatedAt      string
 }
 
 // AudioReviewItem 是一条音频条目。
@@ -64,7 +65,8 @@ type AudioReviewItem struct {
 	CreatedAt        string
 }
 
-const audioReviewSessionColumns = `s.id, s.event_id, s.title, s.token, s.created_at, s.updated_at`
+const audioReviewSessionColumns = `s.id, s.event_id, s.title, s.token,
+	COALESCE(s.cover_image_path, ''), s.created_at, s.updated_at`
 
 const audioReviewItemColumns = `id, session_id, COALESCE(group_name, ''), COALESCE(entry_no, ''),
 	COALESCE(player_name, ''), COALESCE(program_name, ''), original_filename, audio_path,
@@ -104,7 +106,7 @@ func (s *AudioReviewSessionStore) ListSessions(ctx context.Context) ([]AudioRevi
 	for rows.Next() {
 		var item AudioReviewSession
 		if err := rows.Scan(&item.ID, &item.EventID, &item.Title, &item.Token,
-			&item.CreatedAt, &item.UpdatedAt, &item.ItemCount); err != nil {
+			&item.CoverImagePath, &item.CreatedAt, &item.UpdatedAt, &item.ItemCount); err != nil {
 			return nil, fmt.Errorf("scan audio review session: %w", err)
 		}
 		list = append(list, item)
@@ -135,6 +137,16 @@ func (s *AudioReviewSessionStore) UpdateToken(ctx context.Context, tx *sql.Tx, i
 	res, err := tx.ExecContext(ctx, `UPDATE audio_review_sessions SET token = ? WHERE id = ?`, token, id)
 	if err != nil {
 		return fmt.Errorf("update audio review token of session %d: %w", id, err)
+	}
+	return affectedOrNotFound(res, "audio review session", id)
+}
+
+// UpdateCoverImage 覆盖批次封面图相对路径；不存在返回 ErrNotFound。
+func (s *AudioReviewSessionStore) UpdateCoverImage(ctx context.Context, tx *sql.Tx, id int64, relPath string) error {
+	res, err := tx.ExecContext(ctx,
+		`UPDATE audio_review_sessions SET cover_image_path = ? WHERE id = ?`, relPath, id)
+	if err != nil {
+		return fmt.Errorf("update audio review cover of session %d: %w", id, err)
 	}
 	return affectedOrNotFound(res, "audio review session", id)
 }
@@ -321,7 +333,7 @@ func (s *AudioReviewSessionStore) TokenTaken(ctx context.Context, token string) 
 func scanAudioReviewSession(row *sql.Row) (*AudioReviewSession, error) {
 	var item AudioReviewSession
 	err := row.Scan(&item.ID, &item.EventID, &item.Title, &item.Token,
-		&item.CreatedAt, &item.UpdatedAt, &item.ItemCount)
+		&item.CoverImagePath, &item.CreatedAt, &item.UpdatedAt, &item.ItemCount)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}

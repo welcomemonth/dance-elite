@@ -17,8 +17,10 @@ export interface AudioReviewEntry {
 }
 
 export interface AudioReviewData {
-  /** 赛事名称 */
+  /** 赛事/批次名称 */
   event_name: string;
+  /** 批次自定义封面图地址；为空时使用默认 /cover.jpg */
+  cover_image_url?: string;
   /** 已上传音频的有效报名 */
   entries: AudioReviewEntry[];
 }
